@@ -5,11 +5,14 @@ namespace App\Services\PromptGeneration;
 use App\Models\BulletinPromptRun;
 use App\Models\BulletinType;
 use App\Models\Edition;
+use App\Models\NewsItem;
 use App\Models\PromptProfile;
 use App\Models\Script;
+use App\Models\SourceReference;
 use App\Services\EditorialScheduling\AiResponseParser;
 use App\Support\GeneratesUniqueSlug;
 use Carbon\Carbon;
+use Illuminate\Support\Str;
 use App\Support\Timezones\TimezoneResolver;
 use App\Services\Scripts\ScriptProductionMetadataGenerator;
 
@@ -21,7 +24,8 @@ class BulletinPromptRunService
         private readonly BulletinPromptGenerator $promptGenerator,
         private readonly AiResponseParser $parser,
         private readonly ScriptProductionMetadataGenerator $metadataGenerator,
-    private readonly TimezoneResolver $timezoneResolver,
+        private readonly TimezoneResolver $timezoneResolver,
+        private readonly BulletinNewsSelector $newsSelector,
     ) {
     }
 
@@ -67,9 +71,11 @@ class BulletinPromptRunService
 
     public function generatePrompt(BulletinPromptRun $run): string
     {
-        $prompt = $this->promptGenerator->generate($run);
+        $stories = $this->newsSelector->select($run);
+        $prompt = $this->promptGenerator->generate($run, $stories);
 
         $run->update([
+            'metadata' => [...($run->metadata ?? []), 'news_items' => $stories],
             'generated_prompt' => $prompt,
             'prompt_generated_at' => now(),
             'status' => 'prompt_ready',
@@ -98,6 +104,30 @@ class BulletinPromptRunService
         $this->syncEditorialScheduleRun($run->fresh());
 
         return $run->refresh();
+    }
+
+    /**
+     * Keep the news the script was written from next to it, so a reviewer can check each story.
+     */
+    private function attachNewsSources(BulletinPromptRun $run, Script $script): void
+    {
+        foreach ((array) data_get($run->metadata, 'news_items', []) as $story) {
+            $url = $story['url'] ?? null;
+
+            SourceReference::query()->create([
+                'bulletin_prompt_run_id' => $run->id,
+                'script_id' => $script->id,
+                'edition_id' => $run->edition_id,
+                'news_item_id' => NewsItem::query()->whereKey($story['id'])->exists() ? $story['id'] : null,
+                'title' => $story['title'],
+                'source_name' => $story['sources'][0] ?? null,
+                'source_url' => $url,
+                'source_domain' => $url ? Str::of((string) parse_url($url, PHP_URL_HOST))->lower()->replaceStart('www.', '')->value() ?: null : null,
+                'source_type' => 'rss',
+                'verification_status' => 'pending',
+                'metadata' => ['reported_by' => $story['sources']],
+            ]);
+        }
     }
 
     public function createScript(BulletinPromptRun $run): Script
@@ -163,6 +193,8 @@ class BulletinPromptRunService
             ],
         ]);
 
+
+        $this->attachNewsSources($run, $script);
 
         $generated = $this->metadataGenerator->generateForScript($script, $run);
         $fillable = ['production_name','final_title','public_description','short_description','hashtags','social_copy','target_platforms','seo_title','seo_description','production_status'];

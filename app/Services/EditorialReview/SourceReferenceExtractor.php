@@ -245,7 +245,14 @@ class SourceReferenceExtractor
             return collect();
         }
 
-        return collect($grounding)
+        // Gemini lists the pages it used under groundingChunks[].web.
+        $webChunks = collect(is_array($grounding['groundingChunks'] ?? null) ? $grounding['groundingChunks'] : [])
+            ->map(fn (mixed $chunk): array => [
+                'url' => data_get($chunk, 'web.uri'),
+                'title' => data_get($chunk, 'web.title'),
+            ]);
+
+        return $webChunks->concat(array_values($grounding))
             ->flatMap(function (mixed $item): array {
                 if (! is_array($item)) {
                     return [];

@@ -8,4 +8,5 @@ Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
 
+Schedule::command('noticiario:import-news')->everyFifteenMinutes()->withoutOverlapping(30)->runInBackground();
 Schedule::command('noticiario:create-due-runs')->everyMinute()->withoutOverlapping(30);

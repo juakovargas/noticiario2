@@ -104,6 +104,9 @@ class BulletinPromptRunPipeline
                     ];
                     $run->update(['metadata' => array_merge((array) ($run->metadata ?? []), $selectedProviderMeta)]);
                     $summary['pipeline_metadata'] = array_merge($summary['pipeline_metadata'] ?? [], $selectedProviderMeta);
+                    if ($this->wouldHaveToInventNews($run)) {
+                        return $this->fail($run, $summary, 'news_selection', 'There is no recent news for this bulletin. Check its sources, location and category.');
+                    }
                     if ($provider->requiresApiKey() && ! $provider->hasConfiguredApiKey()) {
                         return $this->fail($run, $summary, 'ai_provider', sprintf('Environment key %s is not configured.', $provider->apiKeyEnvName() ?: 'API_KEY'));
                     }
@@ -298,6 +301,20 @@ class BulletinPromptRunPipeline
     {
         $meta = (array) ($run->bulletinType?->metadata ?? []);
         return (bool) (data_get($meta, 'requires_current_news') || data_get($meta, 'requires_grounded_news') || data_get($meta, 'grounded_news_required'));
+    }
+
+    /**
+     * Without imported news or a web search the AI could only make the news up.
+     */
+    private function wouldHaveToInventNews(BulletinPromptRun $run): bool
+    {
+        $type = $run->bulletinType;
+
+        return $type !== null
+            && $type->coverage_mode !== 'none'
+            && ! $type->include_historical_context
+            && ! $this->requiresGroundedProvider($run)
+            && blank(data_get($run->fresh()->metadata, 'news_items'));
     }
 
     private function isGroundedProvider(AiProvider $provider): bool

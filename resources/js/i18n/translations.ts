@@ -5481,3 +5481,57 @@ Object.assign(translations.fr, {
     'help.editor.scriptShow.actions': "Utilisez Generer l'audio lorsque le texte du script est pret. Cette premiere version s'execute de facon synchrone, donc la requete attend pendant qu'ElevenLabs cree le MP3.",
     'help.editor.scriptShow.next': "Les prochaines versions pourront ajouter le choix de voix, plusieurs voix, la generation en file d'attente, une musique d'intro et le rendu video final.",
 });
+
+Object.assign(translations.en, {
+    "Approve the script before generating audio.": "Approve the script before generating audio.",
+    "Approve the script before moving it to production.": "Approve the script before moving it to production.",
+    "Generate and check the review items before approving this script.": "Generate and check the review items before approving this script.",
+    "Use the review actions to verify or approve this script.": "Use the review actions to verify or approve this script.",
+    "This script cannot be approved until review issues are resolved.": "This script cannot be approved until review issues are resolved.",
+    "You cannot assign a role with more access than your own.": "You cannot assign a role with more access than your own.",
+    "You cannot grant permissions that you do not have.": "You cannot grant permissions that you do not have.",
+    "You cannot impersonate an inactive user.": "You cannot impersonate an inactive user.",
+    "Your account is inactive.": "Your account is inactive.",
+    "The super-admin role cannot be renamed.": "The super-admin role cannot be renamed.",
+});
+
+Object.assign(translations.es, {
+    "Approve the script before generating audio.": "Aprueba el guion antes de generar el audio.",
+    "Approve the script before moving it to production.": "Aprueba el guion antes de pasarlo a producción.",
+    "Generate and check the review items before approving this script.": "Genera y comprueba los elementos de revisión antes de aprobar este guion.",
+    "Use the review actions to verify or approve this script.": "Usa las acciones de revisión para verificar o aprobar este guion.",
+    "This script cannot be approved until review issues are resolved.": "Este guion no puede aprobarse hasta resolver los problemas de revisión.",
+    "You cannot assign a role with more access than your own.": "No puedes asignar un rol con más acceso que el tuyo.",
+    "You cannot grant permissions that you do not have.": "No puedes conceder permisos que tú no tienes.",
+    "You cannot impersonate an inactive user.": "No puedes entrar como un usuario inactivo.",
+    "Your account is inactive.": "Tu cuenta está inactiva.",
+    "The super-admin role cannot be renamed.": "El rol super-admin no se puede renombrar.",
+});
+
+Object.assign(translations.fr, {
+    "Approve the script before generating audio.": "Approuvez le script avant de générer l'audio.",
+    "Approve the script before moving it to production.": "Approuvez le script avant de le passer en production.",
+    "Generate and check the review items before approving this script.": "Générez et vérifiez les éléments de révision avant d'approuver ce script.",
+    "Use the review actions to verify or approve this script.": "Utilisez les actions de révision pour vérifier ou approuver ce script.",
+    "This script cannot be approved until review issues are resolved.": "Ce script ne peut pas être approuvé tant que les problèmes de révision ne sont pas résolus.",
+    "You cannot assign a role with more access than your own.": "Vous ne pouvez pas attribuer un rôle avec plus d'accès que le vôtre.",
+    "You cannot grant permissions that you do not have.": "Vous ne pouvez pas accorder des permissions que vous n'avez pas.",
+    "You cannot impersonate an inactive user.": "Vous ne pouvez pas vous connecter en tant qu'utilisateur inactif.",
+    "Your account is inactive.": "Votre compte est inactif.",
+    "The super-admin role cannot be renamed.": "Le rôle super-admin ne peut pas être renommé.",
+});
+
+Object.assign(translations.en, {
+    'bulletinTypes.form.requiresApproval': "Require script approval",
+    'bulletinTypes.form.requiresApprovalOff': "New scripts from this bulletin will be approved automatically, unless they have source problems.",
+});
+
+Object.assign(translations.es, {
+    'bulletinTypes.form.requiresApproval': "Exigir aprobación del guion",
+    'bulletinTypes.form.requiresApprovalOff': "Los guiones nuevos de este noticiario se aprobarán solos, salvo que tengan problemas con las fuentes.",
+});
+
+Object.assign(translations.fr, {
+    'bulletinTypes.form.requiresApproval': "Exiger l'approbation du script",
+    'bulletinTypes.form.requiresApprovalOff': "Les nouveaux scripts de ce bulletin seront approuvés automatiquement, sauf en cas de problème de sources.",
+});

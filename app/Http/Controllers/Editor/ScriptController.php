@@ -11,19 +11,23 @@ use App\Models\Language;
 use App\Models\MediaFile;
 use App\Models\Script;
 use App\Models\ScriptAudioRender;
+use App\Services\EditorialReview\ScriptReviewItemGenerator;
 use App\Support\EditorialLanguage;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class ScriptController extends Controller
 {
-    public function __construct(private readonly EditorialLanguage $editorialLanguage)
-    {
+    public function __construct(
+        private readonly EditorialLanguage $editorialLanguage,
+        private readonly ScriptReviewItemGenerator $reviewItemGenerator,
+    ) {
     }
 
     public function index(Request $request): Response
@@ -238,6 +242,7 @@ class ScriptController extends Controller
                 'outro' => $script->outro,
                 'estimated_duration_seconds' => $script->estimated_duration_seconds,
                 'review_status' => $script->review_status ?? 'pending',
+                'is_approved' => $script->isApproved(),
                 'production_status' => $script->production_status ?? 'draft',
                 'final_title' => $script->final_title,
                 'production_name' => $script->production_name,
@@ -368,6 +373,7 @@ class ScriptController extends Controller
         return Inertia::render('Editor/Scripts/Edit', [
             'script' => $script,
             ...$this->formOptions(),
+            'statuses' => array_values(array_unique(['draft', 'review', 'archived', $script->status])),
         ]);
     }
 
@@ -379,9 +385,34 @@ class ScriptController extends Controller
 
         $data['language'] = $this->editorialLanguage->resolveCode($edition->location, $data['language'] ?? null);
 
-        $script->update($data);
+        $script->fill($data);
+        $textChanged = $this->textChanged($script);
+        $reopened = $script->isDirty('status') && in_array($script->status, ['draft', 'review'], true);
+
+        if ($textChanged || ($reopened && $script->isApproved())) {
+            $script->withdrawApproval();
+        }
+
+        if ($textChanged) {
+            $script->metadata = [...($script->metadata ?? []), 'text_edited' => true];
+        }
+
+        DB::transaction(function () use ($script, $textChanged): void {
+            $script->save();
+
+            if ($textChanged) {
+                $this->reviewItemGenerator->syncWithText($script);
+            }
+        });
 
         return to_route('editor.scripts.index')->with('success', 'Script updated successfully.');
+    }
+
+    private function textChanged(Script $script): bool
+    {
+        return collect(['intro', 'body', 'outro'])->contains(
+            fn (string $field): bool => trim((string) $script->getOriginal($field)) !== trim((string) $script->{$field})
+        );
     }
 
     public function destroy(Script $script): RedirectResponse
@@ -441,7 +472,7 @@ class ScriptController extends Controller
                     'title' => $edition->title,
                     'default_language_code' => $edition->location?->defaultLanguage?->code,
                 ]),
-            'statuses' => ['draft', 'review', 'approved', 'rejected', 'archived'],
+            'statuses' => ['draft', 'review', 'archived'],
             'languages' => $this->editorialLanguage->activeLanguageOptions()->values(),
         ];
     }

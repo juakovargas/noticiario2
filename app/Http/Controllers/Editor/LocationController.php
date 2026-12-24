@@ -74,7 +74,7 @@ class LocationController extends Controller
     public function store(StoreLocationRequest $request): RedirectResponse
     {
         $data = $request->validated();
-        $data['slug'] = $this->uniqueSlug(Location::class, $data['slug'] ?: $data['name']);
+        $data['slug'] = $this->uniqueSlug(Location::class, ($data['slug'] ?? null) ?: $data['name']);
         $data['is_active'] = $request->boolean('is_active', true);
         $data['show_on_map'] = $request->boolean('show_on_map', true);
         $data['sort_order'] = $data['sort_order'] ?? 0;
@@ -97,7 +97,7 @@ class LocationController extends Controller
     public function update(UpdateLocationRequest $request, Location $location): RedirectResponse
     {
         $data = $request->validated();
-        $data['slug'] = $this->uniqueSlug(Location::class, $data['slug'] ?: $data['name'], $location->id);
+        $data['slug'] = $this->uniqueSlug(Location::class, ($data['slug'] ?? null) ?: $data['name'], $location->id);
         $data['is_active'] = $request->boolean('is_active', true);
         $data['show_on_map'] = $request->boolean('show_on_map', true);
         $data['sort_order'] = $data['sort_order'] ?? 0;

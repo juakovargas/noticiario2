@@ -42,6 +42,8 @@ class ScriptAudioRenderTest extends TestCase
             'intro' => 'Intro text',
             'body' => 'Body text',
             'outro' => 'Outro text',
+            'review_status' => 'approved',
+            'approved_at' => now(),
         ]);
 
         $this->actingAs($editor)
@@ -78,7 +80,7 @@ class ScriptAudioRenderTest extends TestCase
         Http::fake(['*' => Http::response('should not be called', 200)]);
 
         $editor = $this->createUserWithPermissions(['editor.access']);
-        $script = Script::factory()->create(['body' => 'Text ready for audio.']);
+        $script = Script::factory()->create(['body' => 'Text ready for audio.', 'review_status' => 'approved', 'approved_at' => now()]);
 
         $this->actingAs($editor)
             ->post(route('editor.scripts.audio-renders.store', $script))
@@ -103,6 +105,8 @@ class ScriptAudioRenderTest extends TestCase
             'intro' => null,
             'body' => null,
             'outro' => null,
+            'review_status' => 'approved',
+            'approved_at' => now(),
         ]);
 
         $this->actingAs($editor)
@@ -147,7 +151,7 @@ class ScriptAudioRenderTest extends TestCase
         Http::fake(['*' => Http::response('should not be called', 200)]);
 
         $viewer = $this->createUserWithPermissions(['viewer.access']);
-        $script = Script::factory()->create(['body' => 'Text ready for audio.']);
+        $script = Script::factory()->create(['body' => 'Text ready for audio.', 'review_status' => 'approved', 'approved_at' => now()]);
 
         $this->actingAs($viewer)
             ->post(route('editor.scripts.audio-renders.store', $script))
@@ -155,5 +159,22 @@ class ScriptAudioRenderTest extends TestCase
 
         Http::assertNothingSent();
         $this->assertDatabaseMissing('script_audio_renders', ['script_id' => $script->id]);
+    }
+
+    public function test_audio_is_not_generated_until_the_script_is_approved(): void
+    {
+        config(['services.elevenlabs.api_key' => 'test-elevenlabs-key']);
+        Http::fake();
+
+        $editor = $this->createUserWithPermissions(['editor.access']);
+        $script = Script::factory()->create(['body' => 'Not reviewed yet.', 'status' => 'approved', 'review_status' => 'pending']);
+
+        $this->actingAs($editor)
+            ->post(route('editor.scripts.audio-renders.store', $script))
+            ->assertRedirect()
+            ->assertSessionHas('error', 'Approve the script before generating audio.');
+
+        Http::assertNothingSent();
+        $this->assertDatabaseCount('script_audio_renders', 0);
     }
 }

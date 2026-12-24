@@ -123,37 +123,24 @@ Route::middleware(['auth', 'verified', 'permission:admin.access'])
         Route::get('/scripts/{script}', [ScriptViewerController::class, 'show'])->name('scripts.show');
 
         Route::resource('users', UserController::class)
-            ->middleware([
-                'index' => 'permission:users.view',
-                'create' => 'permission:users.create',
-                'store' => 'permission:users.create',
-                'show' => 'permission:users.view',
-                'edit' => 'permission:users.update',
-                'update' => 'permission:users.update',
-                'destroy' => 'permission:users.delete',
-            ]);
+            ->middlewareFor(['index', 'show'], 'permission:users.view')
+            ->middlewareFor(['create', 'store'], 'permission:users.create')
+            ->middlewareFor(['edit', 'update'], 'permission:users.update')
+            ->middlewareFor(['destroy'], 'permission:users.delete');
 
         Route::resource('roles', RoleController::class)
             ->except('show')
-            ->middleware([
-                'index' => 'permission:roles.view',
-                'create' => 'permission:roles.create',
-                'store' => 'permission:roles.create',
-                'edit' => 'permission:roles.update',
-                'update' => 'permission:roles.update',
-                'destroy' => 'permission:roles.delete',
-            ]);
+            ->middlewareFor(['index'], 'permission:roles.view')
+            ->middlewareFor(['create', 'store'], 'permission:roles.create')
+            ->middlewareFor(['edit', 'update'], 'permission:roles.update')
+            ->middlewareFor(['destroy'], 'permission:roles.delete');
 
         Route::resource('permissions', PermissionController::class)
             ->except('show')
-            ->middleware([
-                'index' => 'permission:permissions.view',
-                'create' => 'permission:permissions.create',
-                'store' => 'permission:permissions.create',
-                'edit' => 'permission:permissions.update',
-                'update' => 'permission:permissions.update',
-                'destroy' => 'permission:permissions.delete',
-            ]);
+            ->middlewareFor(['index'], 'permission:permissions.view')
+            ->middlewareFor(['create', 'store'], 'permission:permissions.create')
+            ->middlewareFor(['edit', 'update'], 'permission:permissions.update')
+            ->middlewareFor(['destroy'], 'permission:permissions.delete');
 
         Route::resource('media-files', MediaFileController::class)
             ->only(['index', 'show', 'update']);

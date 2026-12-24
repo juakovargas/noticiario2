@@ -48,7 +48,7 @@ class NewsCategoryController extends Controller
     public function store(StoreNewsCategoryRequest $request): RedirectResponse
     {
         $data = $request->validated();
-        $data['slug'] = $this->uniqueSlug(NewsCategory::class, $data['slug'] ?: $data['name']);
+        $data['slug'] = $this->uniqueSlug(NewsCategory::class, ($data['slug'] ?? null) ?: $data['name']);
         $data['is_active'] = $request->boolean('is_active', true);
         $data['sort_order'] = $data['sort_order'] ?? 0;
 
@@ -76,7 +76,7 @@ class NewsCategoryController extends Controller
     public function update(UpdateNewsCategoryRequest $request, NewsCategory $newsCategory): RedirectResponse
     {
         $data = $request->validated();
-        $data['slug'] = $this->uniqueSlug(NewsCategory::class, $data['slug'] ?: $data['name'], $newsCategory->id);
+        $data['slug'] = $this->uniqueSlug(NewsCategory::class, ($data['slug'] ?? null) ?: $data['name'], $newsCategory->id);
         $data['is_active'] = $request->boolean('is_active', true);
         $data['sort_order'] = $data['sort_order'] ?? 0;
 

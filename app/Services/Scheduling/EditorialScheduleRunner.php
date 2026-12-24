@@ -7,9 +7,13 @@ use App\Models\EditorialScheduleRun;
 use App\Services\Pipelines\BulletinPromptRunPipeline;
 use App\Services\PromptGeneration\BulletinPromptRunService;
 use Carbon\Carbon;
+use Illuminate\Support\Str;
 
 class EditorialScheduleRunner
 {
+    /** A slot missed by more than this (server off, for example) is skipped instead of published late. */
+    private const MISSED_SLOT_GRACE_HOURS = 6;
+
     public function __construct(private readonly BulletinPromptRunService $promptRunService, private readonly BulletinPromptRunPipeline $pipelineService)
     {
     }
@@ -39,6 +43,7 @@ class EditorialScheduleRunner
             'skipped_duplicates' => 0,
             'pipelines_completed' => 0,
             'pipelines_failed' => 0,
+            'missed_skipped' => 0,
             'failed' => 0,
             'dry_run' => $dryRun,
             'messages' => [],
@@ -46,6 +51,17 @@ class EditorialScheduleRunner
 
         foreach ($dueSchedules as $schedule) {
             $scheduledFor = Carbon::parse($schedule->next_run_at)->utc()->startOfMinute();
+
+            if ($scheduledFor->lessThan($now->copy()->subHours(self::MISSED_SLOT_GRACE_HOURS))) {
+                $summary['missed_skipped']++;
+                $summary['messages'][] = sprintf('schedule %d skipped missed slot %s', $schedule->id, $scheduledFor->toIso8601String());
+
+                if (! $dryRun) {
+                    $this->advance($schedule, $now);
+                }
+
+                continue;
+            }
 
             try {
                 $run = $this->createRunForSchedule($schedule, $scheduledFor, $options);
@@ -58,9 +74,24 @@ class EditorialScheduleRunner
                 $summary['prompts_generated'] += $run->status === 'prompt_generated' ? 1 : 0;
                 $summary['pipelines_completed'] += in_array($run->status, ['script_created', 'completed'], true) ? 1 : 0;
                 $summary['pipelines_failed'] += $run->status === 'failed' ? 1 : 0;
+
+                if ($isDuplicate && ! $dryRun) {
+                    $this->advance($schedule, $scheduledFor->copy()->addMinute());
+                }
             } catch (\Throwable $e) {
                 $summary['failed']++;
                 $summary['messages'][] = sprintf('schedule %d failed: %s', $schedule->id, $e->getMessage());
+                report($e);
+
+                // Move on to the next slot: retrying every minute could repeat paid AI calls.
+                if (! $dryRun) {
+                    EditorialScheduleRun::query()
+                        ->where('editorial_schedule_id', $schedule->id)
+                        ->where('scheduled_for', $scheduledFor)
+                        ->whereNull('completed_at')
+                        ->update(['status' => 'failed', 'error_message' => Str::limit($e->getMessage(), 1000)]);
+                    $this->advance($schedule, $scheduledFor->copy()->addMinute());
+                }
             }
         }
 
@@ -122,14 +153,18 @@ class EditorialScheduleRunner
             }
         }
 
-        $schedule->forceFill([
-            'last_run_at' => $scheduledFor,
-            'next_run_at' => $schedule->run_frequency === 'once'
-                ? null
-                : $this->calculateNextRunAt($schedule, $scheduledFor->copy()->addMinute()),
-        ])->save();
+        $schedule->last_run_at = $scheduledFor;
+        $this->advance($schedule, $scheduledFor->copy()->addMinute());
 
         return $run->refresh();
+    }
+
+    private function advance(EditorialSchedule $schedule, Carbon $from): void
+    {
+        $schedule->next_run_at = $schedule->run_frequency === 'once'
+            ? null
+            : $this->calculateNextRunAt($schedule, $from);
+        $schedule->save();
     }
 
     public function calculateNextRunAt(EditorialSchedule $schedule, ?Carbon $from = null): ?Carbon

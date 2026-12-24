@@ -35,6 +35,7 @@ class BulletinType extends Model
         'default_auto_create_script',
         'default_auto_generate_metadata',
         'default_auto_extract_sources',
+        'requires_approval',
         'coverage_mode',
         'coverage_starts_offset_minutes',
         'coverage_ends_offset_minutes',
@@ -62,6 +63,7 @@ class BulletinType extends Model
             'default_auto_create_script' => 'boolean',
             'default_auto_generate_metadata' => 'boolean',
             'default_auto_extract_sources' => 'boolean',
+            'requires_approval' => 'boolean',
             'is_active' => 'boolean',
             'metadata' => 'array',
         ];

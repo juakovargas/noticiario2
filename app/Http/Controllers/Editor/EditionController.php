@@ -103,7 +103,7 @@ class EditionController extends Controller
     public function store(StoreEditionRequest $request): RedirectResponse
     {
         $data = $request->validated();
-        $data['slug'] = $this->uniqueSlug(Edition::class, $data['slug'] ?: $data['title']);
+        $data['slug'] = $this->uniqueSlug(Edition::class, ($data['slug'] ?? null) ?: $data['title']);
 
         $location = ! empty($data['location_id']) ? Location::query()->with('defaultLanguage')->find($data['location_id']) : null;
         $data['language'] = $this->editorialLanguage->resolveCode($location, $data['language'] ?? null);
@@ -180,7 +180,7 @@ class EditionController extends Controller
     public function update(UpdateEditionRequest $request, Edition $edition): RedirectResponse
     {
         $data = $request->validated();
-        $data['slug'] = $this->uniqueSlug(Edition::class, $data['slug'] ?: $data['title'], $edition->id);
+        $data['slug'] = $this->uniqueSlug(Edition::class, ($data['slug'] ?? null) ?: $data['title'], $edition->id);
 
         $locationId = $data['location_id'] ?? $edition->location_id;
         $location = $locationId ? Location::query()->with('defaultLanguage')->find($locationId) : null;

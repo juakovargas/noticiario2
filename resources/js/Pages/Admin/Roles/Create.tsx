@@ -79,6 +79,7 @@ export default function RolesCreate({ permissions }: RolesCreateProps): JSX.Elem
                                     </label>
                                 ))}
                             </div>
+                            {errors.permissions && <p className="mt-1 text-xs text-rose-600">{errors.permissions}</p>}
                         </div>
 
                         <div className="flex justify-end">

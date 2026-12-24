@@ -60,6 +60,76 @@ class Script extends Model
         ];
     }
 
+    /** Production statuses that only make sense once the text has been approved. */
+    public const APPROVAL_REQUIRED_PRODUCTION_STATUSES = [
+        'approved',
+        'ready_for_production',
+        'in_audio',
+        'in_video',
+        'ready_to_publish',
+        'published',
+    ];
+
+    public function isApproved(): bool
+    {
+        return $this->review_status === 'approved' && $this->approved_at !== null;
+    }
+
+    /**
+     * Every review item must be checked and no source may be missing, broken or rejected.
+     */
+    public function reviewIsComplete(): bool
+    {
+        return $this->reviewItems()->exists()
+            && ! $this->reviewItems()->whereNotIn('verification_status', ['verified', 'not_applicable'])->exists()
+            && ! $this->sourceReferences()->whereIn('verification_status', ['missing', 'broken', 'rejected'])->exists();
+    }
+
+    /**
+     * Approve without a reviewer, for bulletins that no longer ask for approval.
+     * Empty scripts and scripts with source problems still wait for a person.
+     */
+    public function approveAutomatically(): bool
+    {
+        $hasBlockingSources = $this->sourceReferences()
+            ->whereIn('verification_status', ['missing', 'broken', 'rejected'])
+            ->exists();
+
+        if (blank($this->body) || $hasBlockingSources) {
+            return false;
+        }
+
+        return $this->update([
+            'status' => 'approved',
+            'review_status' => 'approved',
+            'approved_at' => now(),
+            'approved_by' => null,
+            'metadata' => [...($this->metadata ?? []), 'approved_automatically' => true],
+        ]);
+    }
+
+    /**
+     * Fill the attributes that take an approved script back to review. The caller saves the model.
+     */
+    public function withdrawApproval(string $reviewStatus = 'pending'): static
+    {
+        $metadata = $this->metadata;
+        unset($metadata['approved_automatically']);
+
+        return $this->fill([
+            'metadata' => $metadata,
+            'status' => $this->status === 'approved' ? 'review' : $this->status,
+            'review_status' => $reviewStatus,
+            'approved_at' => null,
+            'approved_by' => null,
+            'ready_for_production_at' => null,
+            'ready_for_production_by' => null,
+            'production_status' => in_array($this->production_status, self::APPROVAL_REQUIRED_PRODUCTION_STATUSES, true)
+                ? 'draft'
+                : $this->production_status,
+        ]);
+    }
+
     public function edition(): BelongsTo
     {
         return $this->belongsTo(Edition::class);

@@ -121,10 +121,17 @@ export default function Show({ script, latestAudioRender }: { script: any; lates
                         </div>
                     ) : null}
 
+                    {!script.is_approved ? (
+                        <p className="rounded border border-amber-200 bg-amber-50 p-3 text-amber-800">
+                            {t('Approve the script before generating audio.')}{' '}
+                            <Link className="font-medium underline" href={route('editor.scripts.review', script.id)}>{t('Review script')}</Link>
+                        </p>
+                    ) : null}
+
                     <div className="flex flex-wrap gap-2">
                         <Button
                             type="button"
-                            disabled={audioForm.processing}
+                            disabled={audioForm.processing || !script.is_approved}
                             onClick={() => audioForm.post(route('editor.scripts.audio-renders.store', script.id), { preserveScroll: true })}
                         >
                             <Wand2 className="h-4 w-4" aria-hidden="true" />

@@ -2,11 +2,13 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Support\PrivilegeGuard;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
+use Illuminate\Validation\Validator;
 
 class UserStoreRequest extends FormRequest
 {
@@ -51,6 +53,18 @@ class UserStoreRequest extends FormRequest
             'profile_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'avatar' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'remove_avatar' => ['nullable', 'boolean'],
+        ];
+    }
+
+    public function after(): array
+    {
+        return [
+            fn (Validator $validator) => PrivilegeGuard::validateGrants(
+                $validator,
+                $this->user(),
+                (array) $this->input('roles', []),
+                (array) $this->input('permissions', []),
+            ),
         ];
     }
 }

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Support\AuthRedirect;
+use App\Support\PrivilegeGuard;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -25,6 +26,12 @@ class ImpersonationController extends Controller
 
         if ($request->session()->has('impersonator_id')) {
             return back()->with('error', 'Nested impersonation is not allowed.');
+        }
+
+        abort_unless(PrivilegeGuard::canManageUser($currentUser, $user), 403);
+
+        if (! $user->is_active) {
+            return back()->with('error', 'You cannot impersonate an inactive user.');
         }
 
         $request->session()->put('impersonator_id', $currentUser->id);

@@ -16,6 +16,10 @@ class ScriptAudioRenderController extends Controller
 {
     public function store(Script $script, ElevenLabsTextToSpeechService $textToSpeech): RedirectResponse
     {
+        if (! $script->isApproved()) {
+            return back()->with('error', 'Approve the script before generating audio.');
+        }
+
         $sourceText = $this->sourceTextFor($script);
         $voiceId = $this->configString('services.elevenlabs.default_voice_id');
         $modelId = $this->configString('services.elevenlabs.default_model_id');

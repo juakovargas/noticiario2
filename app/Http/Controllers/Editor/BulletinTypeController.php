@@ -250,6 +250,7 @@ class BulletinTypeController extends Controller
         $data['default_auto_create_script'] = $request->boolean('default_auto_create_script', true);
         $data['default_auto_generate_metadata'] = $request->boolean('default_auto_generate_metadata', true);
         $data['default_auto_extract_sources'] = $request->boolean('default_auto_extract_sources', true);
+        $data['requires_approval'] = $request->boolean('requires_approval', true);
         $data['output_mode'] = $data['output_mode'] ?? 'plain_final_script';
         $data['include_future_agenda'] = $request->boolean('include_future_agenda');
         $data['include_historical_context'] = $request->boolean('include_historical_context');
@@ -298,6 +299,7 @@ class BulletinTypeController extends Controller
             'default_auto_create_script' => ['boolean'],
             'default_auto_generate_metadata' => ['boolean'],
             'default_auto_extract_sources' => ['boolean'],
+            'requires_approval' => ['boolean'],
             'coverage_mode' => ['nullable', Rule::in(['previous_period', 'today_so_far', 'yesterday', 'last_24_hours', 'next_24_hours', 'custom', 'none'])],
             'coverage_starts_offset_minutes' => ['nullable', 'integer', 'min:-10080', 'max:10080'],
             'coverage_ends_offset_minutes' => ['nullable', 'integer', 'min:-10080', 'max:10080'],

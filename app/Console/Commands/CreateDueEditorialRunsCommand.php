@@ -42,6 +42,7 @@ class CreateDueEditorialRunsCommand extends Command
         $this->line('Prompt runs created: '.$summary['prompt_runs_created']);
         $this->line('Prompts generated: '.$summary['prompts_generated']);
         $this->line('Duplicate runs skipped: '.$summary['duplicates_skipped']);
+        $this->line('Missed slots skipped: '.$summary['missed_skipped']);
         $this->line('Failed schedules: '.$summary['failed']);
         $this->line('External AI is called only for schedules with automatic AI response and pipeline enabled.');
 

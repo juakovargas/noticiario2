@@ -52,6 +52,7 @@ export default function Form({
         default_auto_create_script: bulletinType?.default_auto_create_script ?? true,
         default_auto_generate_metadata: bulletinType?.default_auto_generate_metadata ?? true,
         default_auto_extract_sources: bulletinType?.default_auto_extract_sources ?? true,
+        requires_approval: bulletinType?.requires_approval ?? true,
         coverage_mode: bulletinType?.coverage_mode ?? 'previous_period',
         coverage_starts_offset_minutes: bulletinType?.coverage_starts_offset_minutes?.toString() ?? '',
         coverage_ends_offset_minutes: bulletinType?.coverage_ends_offset_minutes?.toString() ?? '',
@@ -199,7 +200,9 @@ export default function Form({
                         <Toggle label={t('bulletinTypes.form.autoAi')} checked={form.data.default_auto_generate_ai_response} onChange={(value) => form.setData('default_auto_generate_ai_response', value)} />
                         <Toggle label={t('bulletinTypes.form.autoPipeline')} checked={form.data.default_auto_run_pipeline} onChange={(value) => form.setData('default_auto_run_pipeline', value)} />
                         <Toggle label={t('bulletinTypes.form.autoCreateScript')} checked={form.data.default_auto_create_script} onChange={(value) => form.setData('default_auto_create_script', value)} />
+                        <Toggle label={t('bulletinTypes.form.requiresApproval')} checked={form.data.requires_approval} onChange={(value) => form.setData('requires_approval', value)} />
                     </div>
+                    {!form.data.requires_approval && <p className="mt-4 text-sm text-amber-700">{t('bulletinTypes.form.requiresApprovalOff')}</p>}
                     {!form.data.default_auto_generate_ai_response && <div className="mt-4"><StatusBadge tone="warning">{t('bulletinTypes.automation.aiManualApproval')}</StatusBadge></div>}
                 </DashboardPanel>
 

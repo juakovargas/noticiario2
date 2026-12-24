@@ -53,7 +53,7 @@ class NewsSourceController extends Controller
     public function store(StoreNewsSourceRequest $request): RedirectResponse
     {
         $data = $request->validated();
-        $data['slug'] = $this->uniqueSlug(NewsSource::class, $data['slug'] ?: $data['name']);
+        $data['slug'] = $this->uniqueSlug(NewsSource::class, ($data['slug'] ?? null) ?: $data['name']);
         $data['is_active'] = $request->boolean('is_active', true);
         $data['is_demo'] = $request->boolean('is_demo', false);
         $data['trust_level'] = $data['trust_level'] ?? 3;
@@ -75,7 +75,7 @@ class NewsSourceController extends Controller
     public function update(UpdateNewsSourceRequest $request, NewsSource $newsSource): RedirectResponse
     {
         $data = $request->validated();
-        $data['slug'] = $this->uniqueSlug(NewsSource::class, $data['slug'] ?: $data['name'], $newsSource->id);
+        $data['slug'] = $this->uniqueSlug(NewsSource::class, ($data['slug'] ?? null) ?: $data['name'], $newsSource->id);
         $data['is_active'] = $request->boolean('is_active', true);
         $data['is_demo'] = $request->boolean('is_demo', false);
         $data['trust_level'] = $data['trust_level'] ?? 3;

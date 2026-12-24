@@ -8,7 +8,9 @@ use App\Http\Requests\Admin\UserUpdateRequest;
 use App\Models\Language;
 use App\Models\User;
 use App\Services\Media\MediaFileService;
+use App\Support\PrivilegeGuard;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
 use Inertia\Inertia;
@@ -194,11 +196,13 @@ class UserController extends Controller
         return to_route('admin.users.index')->with('success', 'User updated successfully');
     }
 
-    public function destroy(User $user): RedirectResponse
+    public function destroy(Request $request, User $user): RedirectResponse
     {
         if ($user->hasAnyRole(['super-admin', 'superadmin'])) {
             return to_route('admin.users.index')->with('error', 'Super admin user cannot be deleted.');
         }
+
+        abort_unless(PrivilegeGuard::canManageUser($request->user(), $user), 403);
 
         $user->delete();
 

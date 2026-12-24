@@ -5,7 +5,9 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\RoleStoreRequest;
 use App\Http\Requests\Admin\RoleUpdateRequest;
+use App\Support\PrivilegeGuard;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 use Spatie\Permission\Models\Permission;
@@ -69,6 +71,10 @@ class RoleController extends Controller
     {
         $data = $request->validated();
 
+        if ($data['name'] !== $role->name && in_array($role->name, PrivilegeGuard::SUPER_ROLES, true)) {
+            return back()->with('error', 'The super-admin role cannot be renamed.');
+        }
+
         $role->update([
             'name' => $data['name'],
         ]);
@@ -79,11 +85,13 @@ class RoleController extends Controller
         return to_route('admin.roles.index')->with('success', 'Role updated successfully.');
     }
 
-    public function destroy(Role $role): RedirectResponse
+    public function destroy(Request $request, Role $role): RedirectResponse
     {
-        if ($role->name === 'super-admin') {
+        if (in_array($role->name, PrivilegeGuard::SUPER_ROLES, true)) {
             return to_route('admin.roles.index')->with('error', 'The super-admin role cannot be deleted.');
         }
+
+        abort_unless(PrivilegeGuard::canManageRole($request->user(), $role), 403);
 
         $role->delete();
         app(PermissionRegistrar::class)->forgetCachedPermissions();

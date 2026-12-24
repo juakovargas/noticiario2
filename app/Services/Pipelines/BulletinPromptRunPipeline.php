@@ -55,6 +55,7 @@ class BulletinPromptRunPipeline
                 'script_created' => false,
                 'metadata_generated' => false,
                 'sources_extracted' => false,
+                'approved_automatically' => false,
             ],
             'errors' => [],
             'warnings' => [],
@@ -190,7 +191,8 @@ class BulletinPromptRunPipeline
                 return $this->fail($run, $summary, 'ai_response_generation', 'AI response generation failed.');
             }
 
-            if (! $refreshed->script_id || $options['force_recreate_script']) {
+            $isNewScript = ! $refreshed->script_id || $options['force_recreate_script'];
+            if ($isNewScript) {
                 if ($refreshed->script_id && $options['force_recreate_script']) {
                     $refreshed->update(['script_id' => null]);
                 }
@@ -215,6 +217,12 @@ class BulletinPromptRunPipeline
             if ($options['extract_sources']) {
                 $this->sourceExtractor->extractFromBulletinPromptRun($run);
                 $summary['steps']['sources_extracted'] = true;
+            }
+            if ($isNewScript && $run->script && $run->bulletinType?->requires_approval === false) {
+                $summary['steps']['approved_automatically'] = $run->script->fresh()->approveAutomatically();
+                if (! $summary['steps']['approved_automatically']) {
+                    $summary['warnings'][] = 'The script needs a manual review before it can continue.';
+                }
             }
 
             $summary['success'] = true;

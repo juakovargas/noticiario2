@@ -16,6 +16,7 @@ use App\Models\ScriptVideoRender;
 use App\Models\Script;
 use App\Services\Editor\BulletinTypeActivationService;
 use App\Services\PromptGeneration\BulletinPromptGenerator;
+use App\Services\Publishing\ChannelFinder;
 use App\Services\Scheduling\BulletinTypeScheduleSyncService;
 use App\Support\GeneratesUniqueSlug;
 use Illuminate\Support\Facades\Route;
@@ -32,6 +33,7 @@ class BulletinTypeController extends Controller
         private readonly BulletinTypeScheduleSyncService $scheduleSyncService,
         private readonly BulletinPromptGenerator $promptGenerator,
         private readonly BulletinTypeActivationService $activationService,
+        private readonly ChannelFinder $channelFinder,
     )
     {
     }
@@ -134,7 +136,7 @@ class BulletinTypeController extends Controller
     public function show(BulletinType $bulletinType): Response
     {
         $bulletinType->load([
-            'location:id,name',
+            'location:id,name,type,parent_id',
             'newsCategory:id,name',
             'language:id,name,code',
             'additionalLanguages:id,name,code',
@@ -151,6 +153,10 @@ class BulletinTypeController extends Controller
                 ->map(fn (EditorialSchedule $schedule) => $this->presentScheduleRow($schedule))
                 ->values(),
             'scheduleSummary' => $this->scheduleSummary($bulletinType),
+            'channels' => $bulletinType->allLanguages()->map(fn (Language $language): array => [
+                'language' => $language->name,
+                'names' => $this->channelFinder->find($bulletinType->location, $language->code)->pluck('name'),
+            ]),
             'recentExecutions' => $this->recentExecutions($bulletinType),
             'recentScripts' => $this->recentScripts($bulletinType),
             'promptPreview' => $this->promptPreview($bulletinType),

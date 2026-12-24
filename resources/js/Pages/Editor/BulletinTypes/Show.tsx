@@ -14,7 +14,7 @@ import { useDateFormatter } from '@/lib/useDateFormatter';
 import { Head, Link } from '@inertiajs/react';
 import { Bot, CalendarClock, CheckCircle2, ClipboardList, FileText, PlayCircle, RadioTower } from 'lucide-react';
 
-export default function Show({ bulletinType, primarySchedule = null, schedules = [], scheduleSummary = null, recentExecutions = [], recentScripts = [], promptPreview = null, health = null }: any): JSX.Element {
+export default function Show({ bulletinType, primarySchedule = null, schedules = [], scheduleSummary = null, recentExecutions = [], recentScripts = [], promptPreview = null, health = null, channels = [] }: any): JSX.Element {
     const { t } = useTranslations();
     const { formatDateTime } = useDateFormatter();
     const provider = bulletinType.preferred_ai_provider;
@@ -63,6 +63,9 @@ export default function Show({ bulletinType, primarySchedule = null, schedules =
                         <Info label={t('bulletinTypes.table.location')} value={bulletinType.location?.name} fallback={t('bulletinTypes.empty.notAssigned')} />
                         <Info label={t('bulletinTypes.table.category')} value={bulletinType.news_category?.name} fallback={t('bulletinTypes.empty.notAssigned')} />
                         <Info label={t('bulletinTypes.form.language')} value={[bulletinType.language, ...(bulletinType.additional_languages ?? [])].filter(Boolean).map((language: any) => language.name).join(', ')} fallback={t('bulletinTypes.empty.notAssigned')} />
+                        {channels.map((channel: any) => (
+                            <Info key={channel.language} label={`${t('channels.title')} (${channel.language})`} value={channel.names.join(', ')} fallback={t('channels.none')} />
+                        ))}
                         <Info label={t('bulletinTypes.form.targetDuration')} value={bulletinType.target_duration_seconds ? `${bulletinType.target_duration_seconds}s` : null} fallback={t('bulletinTypes.empty.notAssigned')} />
                         <Info label={t('bulletinTypes.form.outputMode')} value={t(`outputMode.${bulletinType.output_mode || 'plain_final_script'}`)} fallback={t('bulletinTypes.empty.notAssigned')} />
                         <Info label={t('bulletinTypes.form.coverageMode')} value={t(`coverage.${bulletinType.coverage_mode || 'none'}`)} fallback={t('bulletinTypes.empty.notAssigned')} />

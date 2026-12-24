@@ -66,6 +66,11 @@ class ScriptMediaProducer
         return $audio?->source_text === $this->textBlocks->spokenText($script) ? $audio : null;
     }
 
+    public function isMadeFromCurrentText(ScriptVideoRender $render): bool
+    {
+        return $render->audioRender?->source_text === $this->textBlocks->spokenText($render->script);
+    }
+
     private function isWanted(Script $script): bool
     {
         return $script->isApproved() && (bool) $script->bulletinPromptRun?->bulletinType?->auto_generate_video;

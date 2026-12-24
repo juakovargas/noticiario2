@@ -40,7 +40,9 @@ use App\Http\Controllers\Editor\NewsCategoryController;
 use App\Http\Controllers\Editor\NewsItemController;
 use App\Http\Controllers\Editor\NewsSourceController;
 use App\Http\Controllers\Editor\NewsSourceImportController;
+use App\Http\Controllers\Editor\PublicationController;
 use App\Http\Controllers\Editor\ScriptController;
+use App\Http\Controllers\Editor\SocialChannelController;
 use App\Http\Controllers\Editor\ScriptReviewController;
 use App\Http\Controllers\InternalMessageController;
 use App\Http\Controllers\Editor\ScriptProductionMetadataController;
@@ -259,15 +261,8 @@ Route::middleware(['auth', 'verified', 'permission:editor.access'])
             'description' => 'Media renders module will be implemented in a future phase.',
         ]))->name('media-renders');
 
-        Route::get('/publications', fn () => Inertia::render('Editor/Placeholder', [
-            'title' => 'Publications',
-            'description' => 'Publications module will be implemented in a future phase.',
-        ]))->name('publications');
-
-        Route::get('/social-channels', fn () => Inertia::render('Editor/Placeholder', [
-            'title' => 'Social Channels',
-            'description' => 'Social channels module will be implemented in a future phase.',
-        ]))->name('social-channels');
+        Route::resource('publications', PublicationController::class)->only(['index', 'update']);
+        Route::resource('social-channels', SocialChannelController::class)->only(['index', 'store', 'update', 'destroy']);
 
         Route::resource('editorial-templates', EditorialTemplateController::class);
         Route::resource('ai-prompt-templates', AiPromptTemplateController::class);

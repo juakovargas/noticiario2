@@ -3,6 +3,7 @@
 namespace App\Services\Video;
 
 use App\Models\ScriptVideoRender;
+use App\Services\Publishing\PublicationPlanner;
 use App\Services\Scripts\AiDisclosure;
 use App\Services\Scripts\ScriptTextBlocks;
 use Illuminate\Support\Facades\File;
@@ -31,6 +32,7 @@ class ScriptVideoGenerator
         private readonly AiDisclosure $disclosure,
         private readonly VideoSlideDrawer $drawer,
         private readonly CommonsImageFinder $imageFinder,
+        private readonly PublicationPlanner $publicationPlanner,
     ) {}
 
     /**
@@ -61,6 +63,10 @@ class ScriptVideoGenerator
             $render->update(['status' => 'failed', 'error_message' => Str::limit($exception->getMessage(), 1000)]);
         } finally {
             File::deleteDirectory($directory);
+        }
+
+        if ($render->status === 'completed') {
+            rescue(fn () => $this->publicationPlanner->plan($render));
         }
     }
 

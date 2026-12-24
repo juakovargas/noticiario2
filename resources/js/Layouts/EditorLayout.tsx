@@ -60,6 +60,8 @@ export default function EditorLayout({ children }: PropsWithChildren): JSX.Eleme
                 { label: t('editorNav.automation'), routeName: 'editor.automation.index', icon: <CalendarClock className="h-4 w-4" /> },
                 { label: t('editorNav.executions'), routeName: 'editor.editorial-schedule-runs.index', icon: <TableProperties className="h-4 w-4" /> },
                 { label: t('editorNav.scripts'), routeName: 'editor.scripts.index', icon: <FileText className="h-4 w-4" /> },
+                { label: t('publications.title'), routeName: 'editor.publications.index', icon: <Share2 className="h-4 w-4" /> },
+                { label: t('channels.title'), routeName: 'editor.social-channels.index', icon: <RadioTower className="h-4 w-4" /> },
                 { label: t('editorNav.map'), routeName: 'editor.world-map.index', icon: <MapPin className="h-4 w-4" /> },
                 { label: t('editorNav.editorialConfig'), routeName: 'editor.locations.index', icon: <Settings2 className="h-4 w-4" /> },
             ],
@@ -86,9 +88,7 @@ export default function EditorLayout({ children }: PropsWithChildren): JSX.Eleme
             items: [
                 { label: t('editorNav.audioFuture'), routeName: 'editor.audio', icon: <Headphones className="h-4 w-4" /> },
                 { label: t('editorNav.videoFuture'), routeName: 'editor.video', icon: <Clapperboard className="h-4 w-4" /> },
-                { label: t('editorNav.publishingFuture'), routeName: 'editor.publications', icon: <Share2 className="h-4 w-4" /> },
                 { label: t('editorNav.mediaRendersFuture'), routeName: 'editor.media-renders', icon: <Clapperboard className="h-4 w-4" /> },
-                { label: t('editorNav.socialChannelsFuture'), routeName: 'editor.social-channels', icon: <Share2 className="h-4 w-4" /> },
             ],
         },
     ];

@@ -34,6 +34,7 @@ export default function Form({
         location_id: bulletinType?.location_id?.toString() ?? '',
         news_category_id: bulletinType?.news_category_id?.toString() ?? '',
         language_id: bulletinType?.language_id?.toString() ?? '',
+        additional_language_ids: (bulletinType?.additional_languages ?? []).map((language: any) => String(language.id)) as string[],
         default_prompt_profile_id: bulletinType?.default_prompt_profile_id?.toString() ?? '',
         preferred_ai_provider_id: bulletinType?.preferred_ai_provider_id?.toString() ?? '',
         edition_type: bulletinType?.edition_type ?? '',
@@ -82,6 +83,13 @@ export default function Form({
     const showOnceDate = selectedFrequency === 'once';
     const showCustomNote = selectedFrequency === 'custom';
     const scheduleTimes = form.data.default_run_times.length ? form.data.default_run_times : [''];
+
+    const otherLanguages = languages.filter((language: any) => String(language.id) !== form.data.language_id);
+
+    const toggleLanguage = (id: string): void => {
+        const ids = form.data.additional_language_ids;
+        form.setData('additional_language_ids', ids.includes(id) ? ids.filter((item) => item !== id) : [...ids, id]);
+    };
 
     const setScheduleTimes = (times: string[]): void => {
         const cleanTimes = times.length ? times : [''];
@@ -134,6 +142,18 @@ export default function Form({
                         <Field label={t('bulletinTypes.form.category')} error={form.errors.news_category_id}><Select value={form.data.news_category_id} onChange={(value) => form.setData('news_category_id', value)}><option value="">{t('bulletinTypes.empty.notAssigned')}</option>{categories.map((item: any) => <option key={item.id} value={item.id}>{item.name}</option>)}</Select></Field>
                         <Field label={t('bulletinTypes.form.language')} error={form.errors.language_id}><Select value={form.data.language_id} onChange={(value) => form.setData('language_id', value)}><option value="">{t('bulletinTypes.empty.notAssigned')}</option>{languages.map((item: any) => <option key={item.id} value={item.id}>{item.name} ({item.code})</option>)}</Select></Field>
                     </div>
+                    {form.data.language_id && otherLanguages.length > 0 && (
+                        <Field label={t('bulletinTypes.form.additionalLanguages')} error={form.errors.additional_language_ids} help={t('bulletinTypes.form.additionalLanguagesHelp')}>
+                            <div className="flex flex-wrap gap-4">
+                                {otherLanguages.map((language: any) => (
+                                    <label key={language.id} className="flex items-center gap-2 text-sm">
+                                        <input type="checkbox" checked={form.data.additional_language_ids.includes(String(language.id))} onChange={() => toggleLanguage(String(language.id))} />
+                                        {language.name}
+                                    </label>
+                                ))}
+                            </div>
+                        </Field>
+                    )}
                 </DashboardPanel>
 
                 <DashboardPanel accent="emerald" className="p-5">

@@ -266,7 +266,7 @@ class BulletinPromptRunPipeline
             default => 'prompt_run_created',
         };
 
-        $run->editorialScheduleRun()->update([
+        $run->mainEditorialScheduleRun()->update([
             'generated_prompt' => $run->generated_prompt,
             'ai_response_text' => $run->ai_response_text,
             'parsed_response' => $run->parsed_response,

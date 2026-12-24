@@ -228,7 +228,7 @@ function BulletinRow({ item, t, formatDateTime }: { item: any; t: (key: string) 
                 <p className="font-medium text-slate-900 dark:text-slate-100">{item.news_category?.name ?? t('bulletinTypes.empty.notAssigned')}</p>
             </td>
             <td className="hidden px-4 py-3 xl:table-cell">
-                <p className="font-medium text-slate-900 dark:text-slate-100">{item.language?.name ?? t('bulletinTypes.empty.notAssigned')}</p>
+                <p className="font-medium text-slate-900 dark:text-slate-100">{[item.language, ...(item.additional_languages ?? [])].filter(Boolean).map((language: any) => language.name).join(', ') || t('bulletinTypes.empty.notAssigned')}</p>
             </td>
             <td className="px-4 py-3">
                 <ScheduleSummary summary={item.schedule_summary} t={t} formatDateTime={formatDateTime} isOn={isOn} />

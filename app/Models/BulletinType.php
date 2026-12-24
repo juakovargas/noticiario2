@@ -5,9 +5,11 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Collection;
 
 class BulletinType extends Model
 {
@@ -87,6 +89,25 @@ class BulletinType extends Model
     public function language(): BelongsTo
     {
         return $this->belongsTo(Language::class);
+    }
+
+    public function additionalLanguages(): BelongsToMany
+    {
+        return $this->belongsToMany(Language::class)->orderBy('sort_order')->orderBy('name');
+    }
+
+    /**
+     * Every language the bulletin is made in, the main one first.
+     *
+     * @return Collection<int, Language>
+     */
+    public function allLanguages(): Collection
+    {
+        return collect([$this->language])
+            ->concat($this->additionalLanguages->where('is_active', true))
+            ->filter()
+            ->unique('id')
+            ->values();
     }
 
     public function promptProfile(): BelongsTo

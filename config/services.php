@@ -1,5 +1,7 @@
 <?php
 
+use App\Support\LanguageMap;
+
 return [
 
     /*
@@ -67,6 +69,8 @@ return [
     'piper' => [
         'binary' => env('PIPER_BINARY', 'piper'),
         'model_path' => env('PIPER_MODEL_PATH'),
+        // Voices for other languages: en=/path/en.onnx,fr=/path/fr.onnx
+        'models' => LanguageMap::parse(env('PIPER_MODELS')),
     ],
 
     'ffmpeg' => [
@@ -82,6 +86,8 @@ return [
     'elevenlabs' => [
         'api_key' => env('ELEVENLABS_API_KEY'),
         'default_voice_id' => env('ELEVENLABS_DEFAULT_VOICE_ID', 'JBFqnCBsd6RMkjVDRZzb'),
+        // Optional, the default voice speaks many languages: en=voice-id,fr=voice-id
+        'voices' => LanguageMap::parse(env('ELEVENLABS_VOICES')),
         'default_model_id' => env('ELEVENLABS_DEFAULT_MODEL_ID', 'eleven_multilingual_v2'),
         'default_output_format' => env('ELEVENLABS_DEFAULT_OUTPUT_FORMAT', 'mp3_44100_128'),
     ],

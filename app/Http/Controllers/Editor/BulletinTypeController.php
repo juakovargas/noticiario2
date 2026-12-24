@@ -58,13 +58,16 @@ class BulletinTypeController extends Controller
                 'location:id,name',
                 'newsCategory:id,name',
                 'language:id,name,code',
+                'additionalLanguages:id,name,code',
                 'promptProfile:id,name',
                 'preferredAiProvider:id,name,slug,default_model,supports_grounding,provider_category,is_active',
                 'primarySchedule:id,bulletin_type_id,is_primary,run_frequency,run_time,scheduled_time,scheduled_date,timezone,is_active,next_run_at,last_run_at,auto_generate_ai_response,auto_run_pipeline,metadata',
                 'schedules:id,bulletin_type_id,is_primary,run_frequency,run_time,scheduled_time,scheduled_date,timezone,is_active,next_run_at,last_run_at,auto_generate_ai_response,auto_run_pipeline,metadata',
             ])
             ->when($filters['location_id'] !== '', fn ($query) => $query->where('location_id', $filters['location_id']))
-            ->when($filters['language_id'] !== '', fn ($query) => $query->where('language_id', $filters['language_id']))
+            ->when($filters['language_id'] !== '', fn ($query) => $query->where(fn ($language) => $language
+                ->where('language_id', $filters['language_id'])
+                ->orWhereHas('additionalLanguages', fn ($additional) => $additional->whereKey($filters['language_id']))))
             ->when($filters['category_id'] !== '', fn ($query) => $query->where('news_category_id', $filters['category_id']))
             ->when($filters['provider'] === 'missing', fn ($query) => $query->whereNull('preferred_ai_provider_id'))
             ->when(is_numeric($filters['provider']), fn ($query) => $query->where('preferred_ai_provider_id', (int) $filters['provider']))
@@ -109,9 +112,10 @@ class BulletinTypeController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $data = $this->enrichValidatedData($request, $this->validated($request));
-        $data['slug'] = $this->uniqueSlug(BulletinType::class, $data['slug'] ?: $data['name']);
+        $data['slug'] = $this->uniqueSlug(BulletinType::class, ($data['slug'] ?? null) ?: $data['name']);
 
         $type = BulletinType::query()->create($data);
+        $this->syncAdditionalLanguages($request, $type);
         $this->scheduleSyncService->syncSchedules($type->refresh());
 
         if (! $type->refresh()->is_active) {
@@ -133,6 +137,7 @@ class BulletinTypeController extends Controller
             'location:id,name',
             'newsCategory:id,name',
             'language:id,name,code',
+            'additionalLanguages:id,name,code',
             'promptProfile:id,name',
             'preferredAiProvider:id,name,slug,default_model,supports_grounding,provider_category,is_active',
             'schedules' => fn ($query) => $query->orderByDesc('is_primary')->orderBy('run_time')->orderBy('scheduled_time'),
@@ -156,6 +161,7 @@ class BulletinTypeController extends Controller
     public function edit(BulletinType $bulletinType): Response
     {
         $bulletinType->load([
+            'additionalLanguages:id',
             'schedules' => fn ($query) => $query->orderByDesc('is_primary')->orderBy('run_time')->orderBy('scheduled_time'),
         ]);
 
@@ -169,9 +175,10 @@ class BulletinTypeController extends Controller
     public function update(Request $request, BulletinType $bulletinType): RedirectResponse
     {
         $data = $this->enrichValidatedData($request, $this->validated($request, $bulletinType));
-        $data['slug'] = $this->uniqueSlug(BulletinType::class, $data['slug'] ?: $data['name'], $bulletinType->id);
+        $data['slug'] = $this->uniqueSlug(BulletinType::class, ($data['slug'] ?? null) ?: $data['name'], $bulletinType->id);
 
         $bulletinType->update($data);
+        $this->syncAdditionalLanguages($request, $bulletinType);
         $this->scheduleSyncService->syncSchedules($bulletinType->refresh());
 
         if (! $bulletinType->refresh()->is_active) {
@@ -222,6 +229,15 @@ class BulletinTypeController extends Controller
         return to_route('editor.bulletin-types.index')->with('success', 'flash.bulletinDeleted');
     }
 
+    private function syncAdditionalLanguages(Request $request, BulletinType $bulletinType): void
+    {
+        if ($request->has('additional_language_ids')) {
+            $bulletinType->additionalLanguages()->sync(
+                collect($request->input('additional_language_ids'))->reject(fn ($id): bool => (int) $id === (int) $bulletinType->language_id)
+            );
+        }
+    }
+
     private function enrichValidatedData(Request $request, array $data): array
     {
         $metadata = $data['metadata'] ?? [];
@@ -264,7 +280,7 @@ class BulletinTypeController extends Controller
             'schedule_date' => $data['default_run_frequency'] === 'once' ? ($data['default_schedule_date'] ?? null) : null,
         ];
 
-        unset($data['default_run_times'], $data['default_month_day'], $data['default_schedule_date']);
+        unset($data['additional_language_ids'], $data['default_run_times'], $data['default_month_day'], $data['default_schedule_date']);
 
         if (isset($data['min_news_items'], $data['max_news_items']) && $data['min_news_items'] > $data['max_news_items']) {
             [$data['min_news_items'], $data['max_news_items']] = [$data['max_news_items'], $data['min_news_items']];
@@ -281,7 +297,9 @@ class BulletinTypeController extends Controller
             'description' => ['nullable', 'string'],
             'location_id' => ['nullable', 'exists:locations,id'],
             'news_category_id' => ['nullable', 'exists:news_categories,id'],
-            'language_id' => ['nullable', 'exists:languages,id'],
+            'language_id' => ['nullable', 'required_with:additional_language_ids', 'exists:languages,id'],
+            'additional_language_ids' => ['nullable', 'array'],
+            'additional_language_ids.*' => ['distinct', 'exists:languages,id'],
             'default_prompt_profile_id' => ['nullable', 'exists:prompt_profiles,id'],
             'preferred_ai_provider_id' => ['nullable', 'exists:ai_providers,id'],
             'edition_type' => ['nullable', 'string', 'max:50'],

@@ -18,7 +18,7 @@ class AutomationStatusService
     {
         $hasActiveProvider = AiProvider::query()->where('is_active', true)->exists();
 
-        return BulletinType::query()->with(['language:id,name,code','location:id,name','newsCategory:id,name','preferredAiProvider:id,name,default_model,supports_grounding,is_active','schedules' => fn ($q) => $q->orderByDesc('is_primary')->orderBy('run_time')->orderBy('scheduled_time'),'primarySchedule'])->get()
+        return BulletinType::query()->with(['language:id,name,code','additionalLanguages','location:id,name','newsCategory:id,name','preferredAiProvider:id,name,default_model,supports_grounding,is_active','schedules' => fn ($q) => $q->orderByDesc('is_primary')->orderBy('run_time')->orderBy('scheduled_time'),'primarySchedule'])->get()
             ->map(fn (BulletinType $bulletinType) => $this->mapBulletinStatus($bulletinType, $hasActiveProvider));
     }
 
@@ -61,7 +61,7 @@ class AutomationStatusService
             'name' => $bulletinType->name,
             'location' => $bulletinType->location?->name,
             'category' => $bulletinType->newsCategory?->name,
-            'language' => $bulletinType->language?->name,
+            'language' => $bulletinType->allLanguages()->pluck('name')->join(', '),
             'edition_type' => $bulletinType->edition_type,
             'target_duration_seconds' => $bulletinType->target_duration_seconds,
             'provider' => $bulletinType->preferredAiProvider ? [
@@ -71,7 +71,7 @@ class AutomationStatusService
                 'supports_grounding' => (bool) $bulletinType->preferredAiProvider->supports_grounding,
                 'is_active' => (bool) $bulletinType->preferredAiProvider->is_active,
             ] : null,
-            'scope_label' => collect([$bulletinType->location?->name, $bulletinType->newsCategory?->name, $bulletinType->language?->name, $bulletinType->edition_type])->filter()->join(' · '),
+            'scope_label' => collect([$bulletinType->location?->name, $bulletinType->newsCategory?->name, $bulletinType->allLanguages()->pluck('name')->join(', '), $bulletinType->edition_type])->filter()->join(' · '),
             'automation_enabled' => (bool) ($schedule?->is_active),
             'schedule_status_label_key' => $schedule ? ($schedule->is_active ? 'Automation on' : 'Automation off') : 'Missing schedule',
             'has_schedule' => (bool) $schedule,

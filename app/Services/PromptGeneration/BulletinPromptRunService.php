@@ -5,6 +5,7 @@ namespace App\Services\PromptGeneration;
 use App\Models\BulletinPromptRun;
 use App\Models\BulletinType;
 use App\Models\Edition;
+use App\Models\Language;
 use App\Models\NewsItem;
 use App\Models\PromptProfile;
 use App\Models\Script;
@@ -29,9 +30,13 @@ class BulletinPromptRunService
     ) {
     }
 
-    public function createFromBulletinType(BulletinType $bulletinType, ?int $userId = null, ?string $scheduledForInput = null): BulletinPromptRun
+    /**
+     * @param  Language|null  $language  One of the bulletin's languages. The main one by default.
+     */
+    public function createFromBulletinType(BulletinType $bulletinType, ?int $userId = null, ?string $scheduledForInput = null, ?Language $language = null): BulletinPromptRun
     {
-        $bulletinType->loadMissing(['location', 'newsCategory', 'language', 'promptProfile']);
+        $bulletinType->loadMissing(['location', 'newsCategory', 'language', 'additionalLanguages', 'promptProfile']);
+        $language ??= $bulletinType->language;
 
         $profile = $bulletinType->promptProfile
             ?: PromptProfile::query()->where('is_active', true)->where('is_default', true)->first()
@@ -42,13 +47,17 @@ class BulletinPromptRunService
         $localizedSchedule = $scheduledFor->copy()->timezone($displayTimezone)->locale('es')->isoFormat('D [de] MMMM [de] YYYY, HH:mm');
         $title = sprintf('%s - %s', $bulletinType->name, $localizedSchedule);
 
+        if ($language && $bulletinType->allLanguages()->count() > 1) {
+            $title .= sprintf(' [%s]', Str::upper($language->code));
+        }
+
         $edition = Edition::query()->create([
             'location_id' => $bulletinType->location_id,
             'title' => $title,
             'slug' => $this->uniqueSlug(Edition::class, $title),
             'edition_type' => $bulletinType->edition_type ?? 'special',
             'scheduled_for' => $scheduledFor,
-            'language' => $bulletinType->language?->code,
+            'language' => $language?->code,
             'status' => 'planning',
             'target_duration_seconds' => $bulletinType->target_duration_seconds,
             'description' => $bulletinType->description,
@@ -60,6 +69,7 @@ class BulletinPromptRunService
 
         return BulletinPromptRun::query()->create([
             'bulletin_type_id' => $bulletinType->id,
+            'language_id' => $language?->id,
             'prompt_profile_id' => $profile?->id,
             'created_by' => $userId,
             'title' => $title,
@@ -171,7 +181,7 @@ class BulletinPromptRunService
             'production_name' => $run->title,
             'status' => 'draft',
             'production_status' => 'draft',
-            'language' => $run->edition?->language ?: $run->bulletinType?->language?->code,
+            'language' => $run->edition?->language ?: $run->outputLanguage()?->code,
             'intro' => $intro,
             'body' => $body,
             'outro' => $outro,
@@ -241,7 +251,7 @@ class BulletinPromptRunService
             default => 'prompt_run_created',
         };
 
-        $run->editorialScheduleRun()->update([
+        $run->mainEditorialScheduleRun()->update([
             'generated_prompt' => $run->generated_prompt,
             'ai_response_text' => $run->ai_response_text,
             'parsed_response' => $run->parsed_response,

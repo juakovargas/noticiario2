@@ -5622,3 +5622,18 @@ Object.assign(translations.es, {
 Object.assign(translations.fr, {
     'Image credits': 'Crédits des images',
 });
+
+Object.assign(translations.en, {
+    'bulletinTypes.form.additionalLanguages': "Other languages",
+    'bulletinTypes.form.additionalLanguagesHelp': "A separate script, audio and video is made in each one from the same news. Each language makes its own AI request.",
+});
+
+Object.assign(translations.es, {
+    'bulletinTypes.form.additionalLanguages': "Otros idiomas",
+    'bulletinTypes.form.additionalLanguagesHelp': "Se crea un guion, un audio y un vídeo aparte en cada uno, a partir de las mismas noticias. Cada idioma hace su propia petición a la IA.",
+});
+
+Object.assign(translations.fr, {
+    'bulletinTypes.form.additionalLanguages': "Autres langues",
+    'bulletinTypes.form.additionalLanguagesHelp': "Un script, un audio et une vidéo distincts sont créés dans chaque langue à partir des mêmes actualités. Chaque langue fait sa propre requête à l'IA.",
+});

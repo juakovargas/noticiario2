@@ -56,7 +56,10 @@ class AiDisclosure
             'sources' => $script->sourceReferences()
                 ->whereNull('archived_at')
                 ->whereNotIn('verification_status', ['broken', 'rejected'])
-                ->pluck('source_name')->filter()->unique()->values()->all(),
+                ->pluck('source_name')
+                // Whole sentences can end up here when a script mentions its sources.
+                ->filter(fn (?string $name): bool => filled($name) && mb_strlen($name) <= 60)
+                ->unique()->values()->all(),
         ];
     }
 

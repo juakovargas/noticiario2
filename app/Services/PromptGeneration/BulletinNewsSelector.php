@@ -87,6 +87,8 @@ class BulletinNewsSelector
             ->where(fn (Builder $query) => $query
                 ->whereNull('news_source_id')
                 ->orWhereHas('source', fn (Builder $source) => $source->where('is_demo', false)))
+            // The seeded example news points to example.com and must not reach a real bulletin.
+            ->where(fn (Builder $query) => $query->whereNull('source_url')->orWhere('source_url', 'not like', 'https://example.com/%'))
             ->where(fn (Builder $query) => $query
                 ->whereBetween('published_at', $between)
                 ->orWhere(fn (Builder $undated) => $undated->whereNull('published_at')->whereBetween('collected_at', $between)))

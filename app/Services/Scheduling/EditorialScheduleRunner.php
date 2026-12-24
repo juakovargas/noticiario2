@@ -2,6 +2,7 @@
 
 namespace App\Services\Scheduling;
 
+use App\Jobs\RunBulletinLanguageJob;
 use App\Models\EditorialSchedule;
 use App\Models\EditorialScheduleRun;
 use App\Services\Pipelines\BulletinPromptRunPipeline;
@@ -151,12 +152,38 @@ class EditorialScheduleRunner
 
                 $run->refresh();
             }
+
+            $this->startAdditionalLanguages($schedule, $run, $scheduledFor, $options);
         }
 
         $schedule->last_run_at = $scheduledFor;
         $this->advance($schedule, $scheduledFor->copy()->addMinute());
 
         return $run->refresh();
+    }
+
+    private function startAdditionalLanguages(EditorialSchedule $schedule, EditorialScheduleRun $run, Carbon $scheduledFor, array $options): void
+    {
+        foreach ($schedule->bulletinType->allLanguages()->where('id', '!=', $schedule->bulletinType->language_id) as $language) {
+            try {
+                $promptRun = $this->promptRunService->createFromBulletinType($schedule->bulletinType, null, $scheduledFor->toIso8601String(), $language);
+                $promptRun->forceFill([
+                    'editorial_schedule_id' => $schedule->id,
+                    'editorial_schedule_run_id' => $run->id,
+                ])->save();
+
+                if (($options['generate_prompts'] ?? false) || ($schedule->auto_generate_prompt ?? true)) {
+                    $this->promptRunService->generatePrompt($promptRun);
+                }
+
+                if ($schedule->auto_generate_ai_response && $schedule->auto_run_pipeline) {
+                    RunBulletinLanguageJob::dispatch($promptRun->id, (bool) $schedule->auto_generate_metadata, (bool) $schedule->auto_extract_sources);
+                }
+            } catch (\Throwable $exception) {
+                // The main language is already done, so carry on with the rest.
+                report($exception);
+            }
+        }
     }
 
     private function advance(EditorialSchedule $schedule, Carbon $from): void

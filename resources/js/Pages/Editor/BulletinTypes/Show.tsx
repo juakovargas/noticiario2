@@ -38,7 +38,7 @@ export default function Show({ bulletinType, primarySchedule = null, schedules =
                             <StatusBadge tone={scheduleSummary?.active ? 'info' : 'warning'}>{activeScheduleCount(scheduleSummary, t)}</StatusBadge>
                             <StatusBadge tone="neutral">{bulletinType.location?.name ?? t('bulletinTypes.empty.notAssigned')}</StatusBadge>
                             <StatusBadge tone="neutral">{bulletinType.news_category?.name ?? t('bulletinTypes.empty.notAssigned')}</StatusBadge>
-                            <StatusBadge tone="info">{bulletinType.language?.name ?? t('bulletinTypes.empty.notAssigned')}</StatusBadge>
+                            <StatusBadge tone="info">{[bulletinType.language, ...(bulletinType.additional_languages ?? [])].filter(Boolean).map((language: any) => language.name).join(', ') || t('bulletinTypes.empty.notAssigned')}</StatusBadge>
                         </div>
                     </div>
                     <ActionButtonGroup actions={[
@@ -62,7 +62,7 @@ export default function Show({ bulletinType, primarySchedule = null, schedules =
                     <div className="grid gap-4 text-sm md:grid-cols-2">
                         <Info label={t('bulletinTypes.table.location')} value={bulletinType.location?.name} fallback={t('bulletinTypes.empty.notAssigned')} />
                         <Info label={t('bulletinTypes.table.category')} value={bulletinType.news_category?.name} fallback={t('bulletinTypes.empty.notAssigned')} />
-                        <Info label={t('bulletinTypes.form.language')} value={bulletinType.language?.name} fallback={t('bulletinTypes.empty.notAssigned')} />
+                        <Info label={t('bulletinTypes.form.language')} value={[bulletinType.language, ...(bulletinType.additional_languages ?? [])].filter(Boolean).map((language: any) => language.name).join(', ')} fallback={t('bulletinTypes.empty.notAssigned')} />
                         <Info label={t('bulletinTypes.form.targetDuration')} value={bulletinType.target_duration_seconds ? `${bulletinType.target_duration_seconds}s` : null} fallback={t('bulletinTypes.empty.notAssigned')} />
                         <Info label={t('bulletinTypes.form.outputMode')} value={t(`outputMode.${bulletinType.output_mode || 'plain_final_script'}`)} fallback={t('bulletinTypes.empty.notAssigned')} />
                         <Info label={t('bulletinTypes.form.coverageMode')} value={t(`coverage.${bulletinType.coverage_mode || 'none'}`)} fallback={t('bulletinTypes.empty.notAssigned')} />

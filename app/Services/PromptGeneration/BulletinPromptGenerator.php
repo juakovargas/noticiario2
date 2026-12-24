@@ -3,6 +3,7 @@
 namespace App\Services\PromptGeneration;
 
 use App\Models\BulletinPromptRun;
+use App\Models\Language;
 use Carbon\Carbon;
 
 class BulletinPromptGenerator
@@ -66,9 +67,11 @@ class BulletinPromptGenerator
 
     private function generateInstructions(BulletinPromptRun $run): string
     {
-        $run->loadMissing(['bulletinType.location', 'bulletinType.newsCategory', 'bulletinType.language', 'promptProfile']);
+        $run->loadMissing(['bulletinType.location', 'bulletinType.newsCategory', 'bulletinType.language', 'language', 'promptProfile']);
 
-        $type = $run->bulletinType;
+        // A bulletin can have several languages: write this run's one.
+        $type = clone $run->bulletinType;
+        $type->setRelation('language', $run->outputLanguage());
         $profile = $run->promptProfile;
         $context = $this->coverageWindowResolver->resolve($run);
 
@@ -107,6 +110,7 @@ class BulletinPromptGenerator
             'Usa un tono '.$tone.', con frases cortas y naturales para voz en off.',
             'No inventes datos, cifras, citas ni fuentes. Si algo no esta confirmado, dilo con cautela.',
             'Prioriza informacion verificable y factualidad consciente de fuentes, especialmente si el proveedor tiene busqueda o grounding.',
+            ...$this->languageRule($type->language, false),
             'Devuelve solo el guion final en texto plano continuo, sin titulos, encabezados, listas, markdown, notas ni bloques separados.',
         ]));
 
@@ -164,6 +168,7 @@ class BulletinPromptGenerator
             'Use short natural spoken sentences and a '.$tone.' tone.',
             'Do not invent facts, figures, quotes, or sources. If something is not confirmed, use cautious wording.',
             'Prioritize reliable, source-aware factuality when grounding or search is available.',
+            ...$this->languageRule($type->language, true),
             'Return only the final narration script as continuous plain text, without headings, markdown, lists, notes, or separated blocks.',
         ]));
 
@@ -232,6 +237,7 @@ class BulletinPromptGenerator
             '- Si algo no está confirmado, dilo con cautela.',
             '- En IMAGE SEARCH escribe de 2 a 4 palabras en inglés para buscar una foto de archivo: un lugar, edificio u objeto, nunca una persona.',
             '',
+            ...$this->languageRule($type->language, false, true),
             'MODO DE SALIDA: structured_script',
             'Los bloques SCRIPT son la narración principal que se usará para crear el guion.',
             'Devuelve exactamente esta estructura:',
@@ -280,6 +286,7 @@ class BulletinPromptGenerator
             '- Use cautious wording when something is not confirmed.',
             '- In IMAGE SEARCH write 2 to 4 English words to look for a stock photo: a place, building or object, never a person.',
             '',
+            ...$this->languageRule($type->language, true, true),
             'OUTPUT MODE: structured_script',
             'SCRIPT blocks are the main narration used to create the script.',
             'Return exactly this structure:',
@@ -297,6 +304,30 @@ class BulletinPromptGenerator
         ]));
     }
 
+
+    /**
+     * @return array<int, string>
+     */
+    private function languageRule(?Language $language, bool $english, bool $structured = false): array
+    {
+        if (! $language) {
+            return [];
+        }
+
+        $name = $language->native_name && $language->native_name !== $language->name
+            ? "{$language->name} ({$language->native_name})"
+            : $language->name;
+
+        if (! $structured) {
+            return [$english
+                ? "Write the whole script in {$name}, even if these instructions or the news are in another language."
+                : "Escribe todo el guion en {$name}, aunque estas instrucciones o las noticias esten en otro idioma."];
+        }
+
+        return $english
+            ? ['LANGUAGE', "Write the content of every field in {$name}, except IMAGE SEARCH. Keep the labels exactly as they are.", '']
+            : ['IDIOMA', "Escribe el contenido de todos los campos en {$name}, salvo IMAGE SEARCH. Deja las etiquetas tal como están.", ''];
+    }
 
     private function sanitizePlainPrompt(string $prompt): string
     {

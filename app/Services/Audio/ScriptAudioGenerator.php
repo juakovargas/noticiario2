@@ -29,7 +29,7 @@ class ScriptAudioGenerator
         $render = $script->audioRenders()->create([
             'status' => 'pending',
             'provider' => $usesPiper ? 'piper' : 'elevenlabs',
-            'voice_id' => $usesPiper ? $this->piperVoice() : $this->configString('services.elevenlabs.default_voice_id'),
+            'voice_id' => $usesPiper ? $this->piperVoice($script->language) : $this->elevenLabsVoice($script->language),
             'model_id' => $usesPiper ? null : $this->configString('services.elevenlabs.default_model_id'),
             'output_format' => $usesPiper ? 'mp3' : $this->configString('services.elevenlabs.default_output_format'),
             'source_text' => $text,
@@ -40,7 +40,7 @@ class ScriptAudioGenerator
 
         try {
             $audio = $usesPiper
-                ? $this->piper->synthesize($text)
+                ? $this->piper->synthesize($text, $script->language)
                 : $this->elevenLabs->synthesize($text, $render->voice_id, $render->model_id, $render->output_format);
 
             $path = sprintf('scripts/%d/audio/script_%d_audio_%d.mp3', $script->id, $script->id, $render->id);
@@ -61,9 +61,16 @@ class ScriptAudioGenerator
         return $render;
     }
 
-    private function piperVoice(): ?string
+    private function elevenLabsVoice(?string $language): ?string
     {
-        $model = $this->configString('services.piper.model_path');
+        $code = substr(strtolower((string) $language), 0, 2);
+
+        return config("services.elevenlabs.voices.{$code}") ?: $this->configString('services.elevenlabs.default_voice_id');
+    }
+
+    private function piperVoice(?string $language): ?string
+    {
+        $model = $this->piper->modelFor($language);
 
         return $model ? basename($model, '.onnx') : null;
     }

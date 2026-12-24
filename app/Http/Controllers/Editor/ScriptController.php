@@ -99,7 +99,7 @@ class ScriptController extends Controller
                 })
                 ->when($filters['location_id'] !== '', fn (Builder $q) => $q->whereHas('bulletinPromptRun.bulletinType', fn (Builder $b) => $b->where('location_id', $filters['location_id'])))
                 ->when($filters['news_category_id'] !== '', fn (Builder $q) => $q->whereHas('bulletinPromptRun.bulletinType', fn (Builder $b) => $b->where('news_category_id', $filters['news_category_id'])))
-                ->when($filters['language_id'] !== '', fn (Builder $q) => $q->whereHas('bulletinPromptRun.bulletinType', fn (Builder $b) => $b->where('language_id', $filters['language_id'])))
+                ->when($filters['language_id'] !== '', fn (Builder $q) => $q->whereIn('language', Language::query()->whereKey($filters['language_id'])->select('code')))
                 ->when($filters['edition_type'] !== '', fn (Builder $q) => $q->whereHas('bulletinPromptRun.bulletinType', fn (Builder $b) => $b->where('edition_type', $filters['edition_type'])))
                 ->when($filters['source_verification_status'] !== '', fn (Builder $q) => $q->whereHas('sourceReferences', fn (Builder $s) => $s->where('verification_status', $filters['source_verification_status'])))
                 ->when($filters['execution_mode'] !== '', function (Builder $q) use ($filters): void {

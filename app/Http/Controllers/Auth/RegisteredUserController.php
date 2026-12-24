@@ -13,6 +13,7 @@ use Illuminate\Validation\Rules;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Spatie\Permission\Models\Role;
 
 class RegisteredUserController extends Controller
 {
@@ -42,6 +43,11 @@ class RegisteredUserController extends Controller
             'email' => $request->email,
             'password' => Hash::make($request->password),
         ]);
+
+        // New accounts start read-only; without a role /dashboard answers 403.
+        if (Role::query()->where('name', 'viewer')->where('guard_name', 'web')->exists()) {
+            $user->assignRole('viewer');
+        }
 
         event(new Registered($user));
 

@@ -172,6 +172,7 @@ export default function Show({ run, promptContext, sourceReferences = [], source
                         <p><strong>{t('Prompt length')}:</strong> {run.generated_prompt ? `${promptLength} ${t('characters')} · ${t('Approximate tokens')}: ${approxTokens}` : t('Prompt not generated yet')}</p>
                         {hasForbiddenStructuredMarkers ? <p className="text-amber-700">{t('This prompt contains structured instructions that do not match simple final script mode')}.</p> : null}
                         {promptLength > 1800 ? <p className="text-amber-700">{t('This prompt is long')}. {t('Use simple final script to reduce tokens')}.</p> : null}
+                        <p><strong>{t('bulletinTypes.form.language')}:</strong> {run.language?.name ?? run.bulletin_type?.language?.name ?? '-'}</p>
                         <p><strong>{t('Prompt language')}:</strong> {run.bulletin_type?.prompt_language ?? '-'}</p>
                         <p><strong>{t('Minimum news items')}:</strong> {run.bulletin_type?.min_news_items ?? '-'}</p>
                         <p><strong>{t('Maximum news items')}:</strong> {run.bulletin_type?.max_news_items ?? '-'}</p>

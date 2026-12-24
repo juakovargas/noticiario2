@@ -171,6 +171,7 @@ class BulletinPromptRunController extends Controller
             'bulletinType.location:id,name',
             'bulletinType.newsCategory:id,name',
             'bulletinType.language:id,name,code',
+            'language:id,name,code',
             'bulletinType.preferredAiProvider:id,name,default_model,supports_grounding,provider_category,is_active',
             'promptProfile:id,name',
             'edition:id,title',
@@ -259,7 +260,12 @@ class BulletinPromptRunController extends Controller
             'scheduled_for' => ['nullable', 'date'],
         ]);
 
+        $languages = $bulletinType->allLanguages();
         $run = $this->service->createFromBulletinType($bulletinType, $request->user()?->id, $data['scheduled_for'] ?? null);
+
+        foreach ($languages->skip(1) as $language) {
+            $this->service->createFromBulletinType($bulletinType, $request->user()?->id, $data['scheduled_for'] ?? null, $language);
+        }
 
         return to_route('editor.bulletin-prompt-runs.show', $run)->with('success', 'Prompt run created successfully.');
     }

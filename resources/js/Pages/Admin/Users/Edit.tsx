@@ -61,9 +61,9 @@ export default function UsersEdit({ user, roles, rolesWithPermissions, permissio
                         <p className="mb-2 text-sm font-medium text-slate-700">{t('User roles')}</p>
                         <ul className="mb-3 list-disc space-y-1 pl-4 text-xs text-slate-600"><li>{t('Superadmin')}: {t('Full system access')}</li><li>{t('Admin')}: {t('Technical administration')}</li><li>{t('Editor')}: {t('Editorial workspace access')}</li><li>{t('Viewer')}: {t('Read-only panel access')}</li></ul>
                         <div className="max-h-48 space-y-2 overflow-auto rounded-md border border-slate-200 p-3">{roles.map((role)=><label key={role.id} className="flex items-center gap-2 text-sm"><input type="checkbox" checked={data.roles.includes(role.name)} onChange={() => toggleArrayValue('roles', role.name)} className="rounded border-slate-300" />{role.name}</label>)}</div>
-                        {errors.roles && <p className="mt-1 text-xs text-rose-600">{errors.roles}</p>}
+                        {errors.roles && <p className="mt-1 text-xs text-rose-600">{t(errors.roles)}</p>}
                     </div>
-                    <div><p className="mb-2 text-sm font-medium text-slate-700">{t('Direct permissions')}</p><div className="max-h-48 space-y-2 overflow-auto rounded-md border border-slate-200 p-3">{permissions.map((permission)=><label key={permission.id} className="flex items-center gap-2 text-sm"><input type="checkbox" checked={data.permissions.includes(permission.name)} onChange={() => toggleArrayValue('permissions', permission.name)} className="rounded border-slate-300" />{permission.name}</label>)}</div></div>
+                    <div><p className="mb-2 text-sm font-medium text-slate-700">{t('Direct permissions')}</p><div className="max-h-48 space-y-2 overflow-auto rounded-md border border-slate-200 p-3">{permissions.map((permission)=><label key={permission.id} className="flex items-center gap-2 text-sm"><input type="checkbox" checked={data.permissions.includes(permission.name)} onChange={() => toggleArrayValue('permissions', permission.name)} className="rounded border-slate-300" />{permission.name}</label>)}</div>{errors.permissions && <p className="mt-1 text-xs text-rose-600">{t(errors.permissions)}</p>}</div>
                 </div>
 
                 <div className="rounded-md border border-slate-200 p-3">

@@ -6,8 +6,9 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/card';
 import { useTranslations } from '@/i18n/useTranslations';
 import { useDateFormatter } from '@/lib/useDateFormatter';
 import EditorLayout from '@/Layouts/EditorLayout';
-import { Head, Link, useForm } from '@inertiajs/react';
-import { Download, Wand2 } from 'lucide-react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
+import { Clapperboard, Download, Wand2 } from 'lucide-react';
+import { useEffect } from 'react';
 
 interface AudioRender {
     id: number;
@@ -23,10 +24,40 @@ interface AudioRender {
     error_message: string | null;
 }
 
-export default function Show({ script, latestAudioRender }: { script: any; latestAudioRender: AudioRender | null }): JSX.Element {
+interface VideoRender {
+    id: number;
+    status: string;
+    format: string;
+    images: Array<{ author: string; license: string; page_url: string }>;
+    video_url: string | null;
+    download_url: string | null;
+    duration_seconds: number | null;
+    error_message: string | null;
+}
+
+interface Props {
+    script: any;
+    latestAudioRender: AudioRender | null;
+    latestVideoRender: VideoRender | null;
+    audioProvider: string;
+}
+
+export default function Show({ script, latestAudioRender, latestVideoRender, audioProvider }: Props): JSX.Element {
     const { t } = useTranslations();
     const { formatDateTime } = useDateFormatter();
     const audioForm = useForm({});
+    const videoForm = useForm({ format: latestVideoRender?.format ?? 'vertical' });
+    const isRenderingVideo = ['pending', 'processing'].includes(latestVideoRender?.status ?? '');
+
+    useEffect(() => {
+        if (!isRenderingVideo) {
+            return;
+        }
+
+        const timer = setInterval(() => router.reload({ only: ['latestVideoRender'] }), 4000);
+
+        return () => clearInterval(timer);
+    }, [isRenderingVideo]);
 
     const nextAction = script.status === 'archived'
         ? t('Restore to continue working')
@@ -98,7 +129,7 @@ export default function Show({ script, latestAudioRender }: { script: any; lates
                 <CardHeader><CardTitle>{t('Audio generation')}</CardTitle></CardHeader>
                 <CardContent className="space-y-4 text-sm">
                     <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-4">
-                        <p><strong>{t('Provider')}:</strong> {t('ElevenLabs')}</p>
+                        <p><strong>{t('Provider')}:</strong> {latestAudioRender?.provider === 'piper' || (!latestAudioRender && audioProvider === 'Piper') ? 'Piper' : 'ElevenLabs'}</p>
                         <p><strong>{t('Latest audio')}:</strong> {latestAudioRender ? `#${latestAudioRender.id}` : t('No audio generated yet')}</p>
                         <p><strong>{t('Audio status')}:</strong> {latestAudioRender ? <Badge variant={audioStatusVariant(latestAudioRender.status)}>{audioStatusLabel(latestAudioRender.status, t)}</Badge> : '-'}</p>
                         <p><strong>{t('Generated at')}:</strong> {formatDateTime(latestAudioRender?.generated_at)}</p>
@@ -121,10 +152,17 @@ export default function Show({ script, latestAudioRender }: { script: any; lates
                         </div>
                     ) : null}
 
+                    {!script.is_approved ? (
+                        <p className="rounded border border-amber-200 bg-amber-50 p-3 text-amber-800">
+                            {t('Approve the script before generating audio.')}{' '}
+                            <Link className="font-medium underline" href={route('editor.scripts.review', script.id)}>{t('Review script')}</Link>
+                        </p>
+                    ) : null}
+
                     <div className="flex flex-wrap gap-2">
                         <Button
                             type="button"
-                            disabled={audioForm.processing}
+                            disabled={audioForm.processing || !script.is_approved}
                             onClick={() => audioForm.post(route('editor.scripts.audio-renders.store', script.id), { preserveScroll: true })}
                         >
                             <Wand2 className="h-4 w-4" aria-hidden="true" />
@@ -135,6 +173,64 @@ export default function Show({ script, latestAudioRender }: { script: any; lates
                                 <a href={latestAudioRender.download_url}>
                                     <Download className="h-4 w-4" aria-hidden="true" />
                                     {t('Download audio')}
+                                </a>
+                            </Button>
+                        ) : null}
+                    </div>
+                </CardContent>
+            </Card>
+
+            <Card className="mt-4">
+                <CardHeader><CardTitle>{t('Video')}</CardTitle></CardHeader>
+                <CardContent className="space-y-4 text-sm">
+                    <p><strong>{t('Video status')}:</strong> {latestVideoRender ? <Badge variant={audioStatusVariant(latestVideoRender.status)}>{isRenderingVideo ? t('Generating video') : audioStatusLabel(latestVideoRender.status, t)}</Badge> : t('No video generated yet')}</p>
+
+                    {latestVideoRender?.status === 'failed' ? (
+                        <p className="rounded border border-rose-200 bg-rose-50 p-3 text-rose-700">
+                            <strong>{t('Video generation failed.')}</strong> {latestVideoRender.error_message ? t(latestVideoRender.error_message) : null}
+                        </p>
+                    ) : null}
+
+                    {latestVideoRender?.video_url ? (
+                        <video className="max-h-[32rem] max-w-full rounded" controls preload="metadata" src={latestVideoRender.video_url} aria-label={t('Video')} />
+                    ) : null}
+
+                    {latestVideoRender?.images.length ? (
+                        <div className="text-xs text-slate-600">
+                            <p className="font-medium">{t('Image credits')}</p>
+                            <ul className="list-disc pl-4">
+                                {latestVideoRender.images.map((image) => (
+                                    <li key={image.page_url}>
+                                        <a className="text-cyan-700 underline" href={image.page_url} target="_blank" rel="noreferrer">{image.author}</a> ({image.license})
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
+                    ) : null}
+
+                    <div className="flex flex-wrap items-center gap-2">
+                        <select
+                            className="rounded-md border border-slate-300 px-3 py-2"
+                            aria-label={t('Output format')}
+                            value={videoForm.data.format}
+                            onChange={(event) => videoForm.setData('format', event.target.value)}
+                        >
+                            <option value="vertical">{t('Vertical (TikTok, Reels, Shorts)')}</option>
+                            <option value="horizontal">{t('Horizontal (YouTube)')}</option>
+                        </select>
+                        <Button
+                            type="button"
+                            disabled={videoForm.processing || isRenderingVideo || !script.is_approved || latestAudioRender?.status !== 'completed'}
+                            onClick={() => videoForm.post(route('editor.scripts.video-renders.store', script.id), { preserveScroll: true })}
+                        >
+                            <Clapperboard className="h-4 w-4" aria-hidden="true" />
+                            {isRenderingVideo ? t('Generating video') : t('Generate video')}
+                        </Button>
+                        {latestVideoRender?.download_url ? (
+                            <Button asChild variant="outline">
+                                <a href={latestVideoRender.download_url}>
+                                    <Download className="h-4 w-4" aria-hidden="true" />
+                                    {t('Download video')}
                                 </a>
                             </Button>
                         ) : null}

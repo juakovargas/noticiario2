@@ -5,7 +5,9 @@ namespace Tests\Feature;
 use App\Models\BulletinType;
 use App\Models\EditorialSchedule;
 use App\Models\EditorialScheduleRun;
+use App\Services\PromptGeneration\BulletinPromptRunService;
 use App\Services\Scheduling\EditorialScheduleRunner;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -44,6 +46,40 @@ class EditorialScheduleRunnerCommandTest extends TestCase
         $result = app(EditorialScheduleRunner::class)->createDueRuns(now(), []);
 
         $this->assertSame(1, $result['skipped_duplicates']);
+        $this->assertTrue($schedule->fresh()->next_run_at->isFuture());
+    }
+
+    public function test_slots_missed_long_ago_are_skipped_instead_of_caught_up(): void
+    {
+        $schedule = $this->makeSchedule(['next_run_at' => now()->subDays(30)]);
+
+        $result = app(EditorialScheduleRunner::class)->createDueRuns(now(), []);
+
+        $this->assertSame(1, $result['missed_skipped']);
+        $this->assertDatabaseCount('editorial_schedule_runs', 0);
+        $this->assertTrue($schedule->fresh()->next_run_at->isFuture());
+    }
+
+    public function test_a_failing_schedule_moves_on_to_its_next_slot(): void
+    {
+        $schedule = $this->makeSchedule();
+        $this->mock(BulletinPromptRunService::class)
+            ->shouldReceive('createFromBulletinType')->once()->andThrow(new \RuntimeException('Boom'));
+
+        $result = app(EditorialScheduleRunner::class)->createDueRuns(now(), []);
+
+        $this->assertSame(1, $result['failed']);
+        $this->assertDatabaseHas('editorial_schedule_runs', ['editorial_schedule_id' => $schedule->id, 'status' => 'failed', 'error_message' => 'Boom']);
+        $this->assertTrue($schedule->fresh()->next_run_at->isFuture());
+    }
+
+    public function test_the_command_is_scheduled_every_minute(): void
+    {
+        $event = collect(app(Schedule::class)->events())
+            ->first(fn ($event) => str_contains((string) $event->command, 'noticiario:create-due-runs'));
+
+        $this->assertNotNull($event);
+        $this->assertSame('* * * * *', $event->expression);
     }
 
     public function test_command_dry_run_creates_nothing(): void

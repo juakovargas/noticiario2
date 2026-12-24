@@ -83,6 +83,7 @@ export default function RolesEdit({ role, permissions }: RolesEditProps): JSX.El
                                     </label>
                                 ))}
                             </div>
+                            {errors.permissions && <p className="mt-1 text-xs text-rose-600">{errors.permissions}</p>}
                         </div>
 
                         <div className="flex justify-end">

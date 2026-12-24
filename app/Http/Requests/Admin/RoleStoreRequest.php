@@ -2,8 +2,10 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Support\PrivilegeGuard;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Validator;
 
 class RoleStoreRequest extends FormRequest
 {
@@ -26,6 +28,18 @@ class RoleStoreRequest extends FormRequest
             'name' => ['required', 'string', 'max:255', 'unique:roles,name'],
             'permissions' => ['nullable', 'array'],
             'permissions.*' => ['string', 'exists:permissions,name'],
+        ];
+    }
+
+    public function after(): array
+    {
+        return [
+            fn (Validator $validator) => PrivilegeGuard::validateGrants(
+                $validator,
+                $this->user(),
+                [],
+                (array) $this->input('permissions', []),
+            ),
         ];
     }
 }

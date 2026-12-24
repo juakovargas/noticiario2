@@ -167,7 +167,7 @@ export default function Review({ script, reviewStatuses, verificationStatuses, r
                         <div>
                             <label className="mb-1 block text-sm font-medium">{t('Review status')}</label>
                             <select className="w-full rounded border px-3 py-2" value={reviewForm.data.review_status} onChange={(e) => reviewForm.setData('review_status', e.target.value)}>
-                                {reviewStatuses.map((status) => <option key={status} value={status}>{statusLabel(status, t)}</option>)}
+                                {reviewStatuses.filter((status) => !['verified', 'approved'].includes(status) || status === script.review_status).map((status) => <option key={status} value={status}>{statusLabel(status, t)}</option>)}
                             </select>
                         </div>
                         <div>

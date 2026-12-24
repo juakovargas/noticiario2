@@ -31,7 +31,7 @@ class BulletinMapService
             ->with([
                 'bulletinTypes' => function ($query) use ($includeInactiveBulletins): void {
                     $query->select(['id', 'name', 'location_id', 'is_active', 'edition_type', 'news_category_id', 'language_id'])
-                        ->with(['newsCategory:id,name', 'language:id,name']);
+                        ->with(['newsCategory:id,name', 'language:id,name', 'additionalLanguages']);
 
                     if (! $includeInactiveBulletins) {
                         $query->where('is_active', true);
@@ -84,7 +84,7 @@ class BulletinMapService
                         'status' => $bulletin->is_active ? 'active' : 'inactive',
                         'edition_type' => $bulletin->edition_type,
                         'category' => $bulletin->newsCategory?->name,
-                        'language' => $bulletin->language?->name,
+                        'language' => $bulletin->allLanguages()->pluck('name')->join(', ') ?: null,
                         'url' => $this->resolveBulletinUrl($panel, $includeUrls, $bulletin->id, $location->id),
                     ])->values()->all(),
                 ];

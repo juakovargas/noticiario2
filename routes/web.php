@@ -35,11 +35,14 @@ use App\Http\Controllers\Editor\EditorialWorkbenchController;
 use App\Http\Controllers\Editor\LocationController;
 use App\Http\Controllers\Editor\ScriptBuilderController;
 use App\Http\Controllers\Editor\ScriptAudioRenderController;
+use App\Http\Controllers\Editor\ScriptVideoRenderController;
 use App\Http\Controllers\Editor\NewsCategoryController;
 use App\Http\Controllers\Editor\NewsItemController;
 use App\Http\Controllers\Editor\NewsSourceController;
 use App\Http\Controllers\Editor\NewsSourceImportController;
+use App\Http\Controllers\Editor\PublicationController;
 use App\Http\Controllers\Editor\ScriptController;
+use App\Http\Controllers\Editor\SocialChannelController;
 use App\Http\Controllers\Editor\ScriptReviewController;
 use App\Http\Controllers\InternalMessageController;
 use App\Http\Controllers\Editor\ScriptProductionMetadataController;
@@ -123,37 +126,24 @@ Route::middleware(['auth', 'verified', 'permission:admin.access'])
         Route::get('/scripts/{script}', [ScriptViewerController::class, 'show'])->name('scripts.show');
 
         Route::resource('users', UserController::class)
-            ->middleware([
-                'index' => 'permission:users.view',
-                'create' => 'permission:users.create',
-                'store' => 'permission:users.create',
-                'show' => 'permission:users.view',
-                'edit' => 'permission:users.update',
-                'update' => 'permission:users.update',
-                'destroy' => 'permission:users.delete',
-            ]);
+            ->middlewareFor(['index', 'show'], 'permission:users.view')
+            ->middlewareFor(['create', 'store'], 'permission:users.create')
+            ->middlewareFor(['edit', 'update'], 'permission:users.update')
+            ->middlewareFor(['destroy'], 'permission:users.delete');
 
         Route::resource('roles', RoleController::class)
             ->except('show')
-            ->middleware([
-                'index' => 'permission:roles.view',
-                'create' => 'permission:roles.create',
-                'store' => 'permission:roles.create',
-                'edit' => 'permission:roles.update',
-                'update' => 'permission:roles.update',
-                'destroy' => 'permission:roles.delete',
-            ]);
+            ->middlewareFor(['index'], 'permission:roles.view')
+            ->middlewareFor(['create', 'store'], 'permission:roles.create')
+            ->middlewareFor(['edit', 'update'], 'permission:roles.update')
+            ->middlewareFor(['destroy'], 'permission:roles.delete');
 
         Route::resource('permissions', PermissionController::class)
             ->except('show')
-            ->middleware([
-                'index' => 'permission:permissions.view',
-                'create' => 'permission:permissions.create',
-                'store' => 'permission:permissions.create',
-                'edit' => 'permission:permissions.update',
-                'update' => 'permission:permissions.update',
-                'destroy' => 'permission:permissions.delete',
-            ]);
+            ->middlewareFor(['index'], 'permission:permissions.view')
+            ->middlewareFor(['create', 'store'], 'permission:permissions.create')
+            ->middlewareFor(['edit', 'update'], 'permission:permissions.update')
+            ->middlewareFor(['destroy'], 'permission:permissions.delete');
 
         Route::resource('media-files', MediaFileController::class)
             ->only(['index', 'show', 'update']);
@@ -234,6 +224,8 @@ Route::middleware(['auth', 'verified', 'permission:editor.access'])
         Route::post('/scripts/{script}/restore', [ScriptController::class, 'restore'])->name('scripts.restore');
         Route::post('/scripts/{script}/audio-renders', [ScriptAudioRenderController::class, 'store'])->name('scripts.audio-renders.store');
         Route::get('/scripts/{script}/audio-renders/{audioRender}/download', [ScriptAudioRenderController::class, 'download'])->name('scripts.audio-renders.download');
+        Route::post('/scripts/{script}/video-renders', [ScriptVideoRenderController::class, 'store'])->name('scripts.video-renders.store');
+        Route::get('/scripts/{script}/video-renders/{videoRender}/download', [ScriptVideoRenderController::class, 'download'])->name('scripts.video-renders.download');
         Route::get('/scripts/{script}/production', [ScriptProductionMetadataController::class, 'edit'])->name('scripts.production.edit');
         Route::put('/scripts/{script}/production', [ScriptProductionMetadataController::class, 'update'])->name('scripts.production.update');
         Route::get('/source-references', [SourceReferenceController::class, 'index'])->name('source-references.index');
@@ -269,15 +261,8 @@ Route::middleware(['auth', 'verified', 'permission:editor.access'])
             'description' => 'Media renders module will be implemented in a future phase.',
         ]))->name('media-renders');
 
-        Route::get('/publications', fn () => Inertia::render('Editor/Placeholder', [
-            'title' => 'Publications',
-            'description' => 'Publications module will be implemented in a future phase.',
-        ]))->name('publications');
-
-        Route::get('/social-channels', fn () => Inertia::render('Editor/Placeholder', [
-            'title' => 'Social Channels',
-            'description' => 'Social channels module will be implemented in a future phase.',
-        ]))->name('social-channels');
+        Route::resource('publications', PublicationController::class)->only(['index', 'update']);
+        Route::resource('social-channels', SocialChannelController::class)->only(['index', 'store', 'update', 'destroy']);
 
         Route::resource('editorial-templates', EditorialTemplateController::class);
         Route::resource('ai-prompt-templates', AiPromptTemplateController::class);

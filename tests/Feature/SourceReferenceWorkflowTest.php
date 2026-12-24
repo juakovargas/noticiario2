@@ -174,4 +174,17 @@ class SourceReferenceWorkflowTest extends TestCase
         $this->assertDatabaseHas('source_references', ['script_id' => $script->id]);
         $this->assertDatabaseHas('source_references', ['news_item_id' => $newsItem->id]);
     }
+
+    public function test_only_the_sources_are_taken_from_a_structured_answer(): void
+    {
+        $text = "TITLE: T\nNEWS ITEMS:\n1. HEADLINE: One\nSCRIPT: Text.\nSOURCE HINTS: AFP\n2. HEADLINE: Two\nSCRIPT: More.\nSOURCE HINTS:\n- Reuters\nOUTRO: Bye\nNOTES:";
+        $run = \App\Models\BulletinPromptRun::factory()->create([
+            'ai_response_text' => $text,
+            'parsed_response' => app(\App\Services\EditorialScheduling\AiResponseParser::class)->parse($text),
+        ]);
+
+        app(\App\Services\EditorialReview\SourceReferenceExtractor::class)->extractFromBulletinPromptRun($run);
+
+        $this->assertEqualsCanonicalizing(['AFP', 'Reuters'], $run->sourceReferences()->pluck('source_name')->all());
+    }
 }

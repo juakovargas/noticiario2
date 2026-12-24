@@ -163,6 +163,7 @@ class ScriptReviewWorkflowTest extends TestCase
     {
         $editor = $this->createUserWithPermissions(['editor.access', 'editor.dashboard.view']);
         $script = Script::factory()->create(['review_status' => 'verified']);
+        ScriptReviewItem::query()->create(['script_id' => $script->id, 'verification_status' => 'verified']);
 
         $this->actingAs($editor)->post(route('editor.scripts.review.approve', $script))->assertRedirect();
 
@@ -232,5 +233,148 @@ class ScriptReviewWorkflowTest extends TestCase
         $this->seed([\Database\Seeders\RolesAndPermissionsSeeder::class, \Database\Seeders\DemoEditorialSeeder::class]);
 
         $this->assertSame($count, ScriptReviewItem::query()->count());
+    }
+
+    public function test_script_without_review_items_cannot_be_verified_or_approved(): void
+    {
+        $editor = $this->createUserWithPermissions(['editor.access']);
+        $script = Script::factory()->create(['review_status' => 'verified']);
+
+        foreach (['mark-verified', 'approve'] as $action) {
+            $this->actingAs($editor)
+                ->post(route('editor.scripts.review.'.$action, $script))
+                ->assertSessionHas('error', 'Generate and check the review items before approving this script.');
+        }
+
+        $this->assertFalse($script->fresh()->isApproved());
+    }
+
+    public function test_script_with_pending_items_cannot_be_marked_verified(): void
+    {
+        $editor = $this->createUserWithPermissions(['editor.access']);
+        $script = Script::factory()->create(['review_status' => 'in_review']);
+        ScriptReviewItem::query()->create(['script_id' => $script->id, 'verification_status' => 'pending']);
+
+        $this->actingAs($editor)->post(route('editor.scripts.review.mark-verified', $script))->assertSessionHas('error');
+
+        $this->assertSame('in_review', $script->fresh()->review_status);
+    }
+
+    public function test_approval_cannot_be_set_from_the_notes_or_edit_forms(): void
+    {
+        $editor = $this->createUserWithPermissions(['editor.access']);
+        $script = Script::factory()->create(['review_status' => 'in_review', 'status' => 'review']);
+
+        $this->actingAs($editor)
+            ->put(route('editor.scripts.review.update', $script), ['review_status' => 'approved'])
+            ->assertSessionHas('error');
+        $this->actingAs($editor)
+            ->put(route('editor.scripts.update', $script), ['title' => 'New', 'status' => 'approved'])
+            ->assertSessionHasErrors('status');
+        $this->actingAs($editor)
+            ->put(route('editor.scripts.update', $script), ['title' => 'New', 'status' => 'review', 'approved_at' => now()->toDateTimeString()])
+            ->assertSessionHasNoErrors();
+
+        $script->refresh();
+        $this->assertSame('New', $script->title);
+        $this->assertSame('in_review', $script->review_status);
+        $this->assertNull($script->approved_at);
+    }
+
+    public function test_editing_approved_text_withdraws_approval_and_only_reopens_changed_items(): void
+    {
+        $editor = $this->createUserWithPermissions(['editor.access']);
+        $script = $this->approvedScript($editor);
+
+        $this->actingAs($editor)
+            ->put(route('editor.scripts.update', $script), [
+                'title' => $script->title,
+                'status' => 'approved',
+                'intro' => $script->intro,
+                'body' => "[First]\nFirst story.\n\n[Second]\nSecond story, corrected.",
+                'outro' => $script->outro,
+            ])
+            ->assertSessionHasNoErrors();
+
+        $script->refresh();
+        $this->assertFalse($script->isApproved());
+        $this->assertSame('review', $script->status);
+        $this->assertSame('draft', $script->production_status);
+        $this->assertNull($script->ready_for_production_at);
+        $this->assertSame([
+            ['Intro', 'Hello.', 'verified'],
+            ['First', 'First story.', 'verified'],
+            ['Second', 'Second story, corrected.', 'pending'],
+            ['Outro', 'Bye.', 'verified'],
+        ], $script->reviewItems()->get()->map(fn (ScriptReviewItem $item) => [$item->title, $item->content, $item->verification_status])->all());
+    }
+
+    public function test_changing_only_the_title_keeps_the_approval(): void
+    {
+        $editor = $this->createUserWithPermissions(['editor.access']);
+        $script = $this->approvedScript($editor);
+
+        $this->actingAs($editor)
+            ->put(route('editor.scripts.update', $script), [
+                'title' => 'Better title',
+                'status' => 'approved',
+                'intro' => $script->intro,
+                'body' => $script->body,
+                'outro' => $script->outro,
+            ])
+            ->assertSessionHasNoErrors();
+
+        $this->assertTrue($script->fresh()->isApproved());
+    }
+
+    public function test_items_generated_after_an_edit_describe_the_edited_text(): void
+    {
+        $editor = $this->createUserWithPermissions(['editor.access']);
+        $script = Script::factory()->create([
+            'body' => "[First]\nOld text.",
+            'metadata' => ['parsed_response' => ['items' => [['headline' => 'First', 'script' => 'Old text.']]]],
+        ]);
+
+        $this->actingAs($editor)->put(route('editor.scripts.update', $script), [
+            'title' => $script->title, 'status' => 'draft', 'body' => "[First]\nNew text.",
+        ])->assertSessionHasNoErrors();
+        $this->actingAs($editor)->post(route('editor.scripts.review.generate-items', $script));
+
+        $this->assertSame(['New text.'], $script->reviewItems()->pluck('content')->all());
+    }
+
+    public function test_reopening_an_item_withdraws_approval(): void
+    {
+        $editor = $this->createUserWithPermissions(['editor.access']);
+        $script = $this->approvedScript($editor);
+
+        $this->actingAs($editor)->put(
+            route('editor.scripts.review-items.update', [$script, $script->reviewItems()->first()]),
+            ['verification_status' => 'needs_changes']
+        );
+
+        $this->assertFalse($script->fresh()->isApproved());
+        $this->assertSame('in_review', $script->fresh()->review_status);
+    }
+
+    private function approvedScript(\App\Models\User $editor): Script
+    {
+        $script = Script::factory()->create([
+            'intro' => 'Hello.',
+            'body' => "[First]\nFirst story.\n\n[Second]\nSecond story.",
+            'outro' => 'Bye.',
+            'metadata' => ['parsed_response' => ['items' => [
+                ['headline' => 'First', 'script' => 'First story.'],
+                ['headline' => 'Second', 'script' => 'Second story.'],
+            ]]],
+        ]);
+
+        $this->actingAs($editor)->post(route('editor.scripts.review.generate-items', $script));
+        $script->reviewItems()->update(['verification_status' => 'verified']);
+        $this->actingAs($editor)->post(route('editor.scripts.review.approve', $script));
+        $script->refresh()->update(['production_status' => 'ready_for_production', 'ready_for_production_at' => now()]);
+        $this->assertTrue($script->isApproved());
+
+        return $script;
     }
 }

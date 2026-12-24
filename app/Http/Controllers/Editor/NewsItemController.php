@@ -139,7 +139,7 @@ class NewsItemController extends Controller
     public function store(StoreNewsItemRequest $request): RedirectResponse
     {
         $data = $request->validated();
-        $data['slug'] = $this->uniqueSlug(NewsItem::class, $data['slug'] ?: $data['title']);
+        $data['slug'] = $this->uniqueSlug(NewsItem::class, ($data['slug'] ?? null) ?: $data['title']);
         $data['is_evergreen'] = $request->boolean('is_evergreen', false);
         $data['editorial_priority'] = $data['editorial_priority'] ?? 3;
 
@@ -198,7 +198,7 @@ class NewsItemController extends Controller
     public function update(UpdateNewsItemRequest $request, NewsItem $newsItem): RedirectResponse
     {
         $data = $request->validated();
-        $data['slug'] = $this->uniqueSlug(NewsItem::class, $data['slug'] ?: $data['title'], $newsItem->id);
+        $data['slug'] = $this->uniqueSlug(NewsItem::class, ($data['slug'] ?? null) ?: $data['title'], $newsItem->id);
         $data['is_evergreen'] = $request->boolean('is_evergreen', false);
         $data['editorial_priority'] = $data['editorial_priority'] ?? 3;
 

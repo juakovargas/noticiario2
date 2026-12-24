@@ -173,6 +173,11 @@ class SourceReferenceExtractor
                 continue;
             }
 
+            if ($this->isScriptField($trimmed)) {
+                $collecting = false;
+                continue;
+            }
+
             if ($collecting) {
                 $hints->push($trimmed);
             }
@@ -197,9 +202,26 @@ class SourceReferenceExtractor
         return $lines->merge($matches[0] ?? []);
     }
 
+    /**
+     * "SOURCE HINTS: Reuters" is the source Reuters, and the other fields of the answer are not sources.
+     */
+    private function withoutSectionLabel(string $hint): string
+    {
+        if ($this->isScriptField($hint)) {
+            return '';
+        }
+
+        return trim((string) preg_replace('/^(SOURCE\s+HINTS|SOURCES|FUENTES|PISTAS\s+DE\s+FUENTES)\s*(:|$)/iu', '', $hint));
+    }
+
+    private function isScriptField(string $line): bool
+    {
+        return preg_match('/^(\d+[.)]\s*)?(TITLE|INTRO|NEWS\s+ITEMS|HEADLINE|SUMMARY|SCRIPT|IMAGE\s+SEARCH|EDITORIAL\s+ANGLE|OUTRO|NOTES)\s*:/iu', $line) === 1;
+    }
+
     private function storeHints(Collection $hints, array $context): Collection
     {
-        return $hints->map(fn ($hint) => trim((string) $hint))
+        return $hints->map(fn ($hint) => $this->withoutSectionLabel(trim((string) $hint)))
             ->filter()
             ->unique()
             ->map(function (string $hint) use ($context) {
@@ -245,7 +267,14 @@ class SourceReferenceExtractor
             return collect();
         }
 
-        return collect($grounding)
+        // Gemini lists the pages it used under groundingChunks[].web.
+        $webChunks = collect(is_array($grounding['groundingChunks'] ?? null) ? $grounding['groundingChunks'] : [])
+            ->map(fn (mixed $chunk): array => [
+                'url' => data_get($chunk, 'web.uri'),
+                'title' => data_get($chunk, 'web.title'),
+            ]);
+
+        return $webChunks->concat(array_values($grounding))
             ->flatMap(function (mixed $item): array {
                 if (! is_array($item)) {
                     return [];

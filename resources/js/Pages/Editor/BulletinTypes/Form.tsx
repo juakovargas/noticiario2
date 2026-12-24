@@ -34,6 +34,7 @@ export default function Form({
         location_id: bulletinType?.location_id?.toString() ?? '',
         news_category_id: bulletinType?.news_category_id?.toString() ?? '',
         language_id: bulletinType?.language_id?.toString() ?? '',
+        additional_language_ids: (bulletinType?.additional_languages ?? []).map((language: any) => String(language.id)) as string[],
         default_prompt_profile_id: bulletinType?.default_prompt_profile_id?.toString() ?? '',
         preferred_ai_provider_id: bulletinType?.preferred_ai_provider_id?.toString() ?? '',
         edition_type: bulletinType?.edition_type ?? '',
@@ -52,6 +53,9 @@ export default function Form({
         default_auto_create_script: bulletinType?.default_auto_create_script ?? true,
         default_auto_generate_metadata: bulletinType?.default_auto_generate_metadata ?? true,
         default_auto_extract_sources: bulletinType?.default_auto_extract_sources ?? true,
+        requires_approval: bulletinType?.requires_approval ?? true,
+        auto_generate_video: bulletinType?.auto_generate_video ?? false,
+        video_format: bulletinType?.video_format ?? 'vertical',
         coverage_mode: bulletinType?.coverage_mode ?? 'previous_period',
         coverage_starts_offset_minutes: bulletinType?.coverage_starts_offset_minutes?.toString() ?? '',
         coverage_ends_offset_minutes: bulletinType?.coverage_ends_offset_minutes?.toString() ?? '',
@@ -79,6 +83,13 @@ export default function Form({
     const showOnceDate = selectedFrequency === 'once';
     const showCustomNote = selectedFrequency === 'custom';
     const scheduleTimes = form.data.default_run_times.length ? form.data.default_run_times : [''];
+
+    const otherLanguages = languages.filter((language: any) => String(language.id) !== form.data.language_id);
+
+    const toggleLanguage = (id: string): void => {
+        const ids = form.data.additional_language_ids;
+        form.setData('additional_language_ids', ids.includes(id) ? ids.filter((item) => item !== id) : [...ids, id]);
+    };
 
     const setScheduleTimes = (times: string[]): void => {
         const cleanTimes = times.length ? times : [''];
@@ -131,6 +142,18 @@ export default function Form({
                         <Field label={t('bulletinTypes.form.category')} error={form.errors.news_category_id}><Select value={form.data.news_category_id} onChange={(value) => form.setData('news_category_id', value)}><option value="">{t('bulletinTypes.empty.notAssigned')}</option>{categories.map((item: any) => <option key={item.id} value={item.id}>{item.name}</option>)}</Select></Field>
                         <Field label={t('bulletinTypes.form.language')} error={form.errors.language_id}><Select value={form.data.language_id} onChange={(value) => form.setData('language_id', value)}><option value="">{t('bulletinTypes.empty.notAssigned')}</option>{languages.map((item: any) => <option key={item.id} value={item.id}>{item.name} ({item.code})</option>)}</Select></Field>
                     </div>
+                    {form.data.language_id && otherLanguages.length > 0 && (
+                        <Field label={t('bulletinTypes.form.additionalLanguages')} error={form.errors.additional_language_ids} help={t('bulletinTypes.form.additionalLanguagesHelp')}>
+                            <div className="flex flex-wrap gap-4">
+                                {otherLanguages.map((language: any) => (
+                                    <label key={language.id} className="flex items-center gap-2 text-sm">
+                                        <input type="checkbox" checked={form.data.additional_language_ids.includes(String(language.id))} onChange={() => toggleLanguage(String(language.id))} />
+                                        {language.name}
+                                    </label>
+                                ))}
+                            </div>
+                        </Field>
+                    )}
                 </DashboardPanel>
 
                 <DashboardPanel accent="emerald" className="p-5">
@@ -199,7 +222,26 @@ export default function Form({
                         <Toggle label={t('bulletinTypes.form.autoAi')} checked={form.data.default_auto_generate_ai_response} onChange={(value) => form.setData('default_auto_generate_ai_response', value)} />
                         <Toggle label={t('bulletinTypes.form.autoPipeline')} checked={form.data.default_auto_run_pipeline} onChange={(value) => form.setData('default_auto_run_pipeline', value)} />
                         <Toggle label={t('bulletinTypes.form.autoCreateScript')} checked={form.data.default_auto_create_script} onChange={(value) => form.setData('default_auto_create_script', value)} />
+                        <Toggle label={t('bulletinTypes.form.requiresApproval')} checked={form.data.requires_approval} onChange={(value) => form.setData('requires_approval', value)} />
+                        <Toggle label={t('bulletinTypes.form.autoVideo')} checked={form.data.auto_generate_video} onChange={(value) => form.setData('auto_generate_video', value)} />
                     </div>
+                    {form.data.auto_generate_video && (
+                        <div className="mt-4 max-w-sm">
+                            <Label htmlFor="video_format">{t('bulletinTypes.form.videoFormat')}</Label>
+                            <select
+                                id="video_format"
+                                className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2"
+                                value={form.data.video_format}
+                                onChange={(event) => form.setData('video_format', event.target.value)}
+                            >
+                                <option value="vertical">{t('Vertical (TikTok, Reels, Shorts)')}</option>
+                                <option value="horizontal">{t('Horizontal (YouTube)')}</option>
+                                <option value="both">{t('bulletinTypes.form.videoFormatBoth')}</option>
+                            </select>
+                            <p className="mt-1 text-xs text-slate-500">{t('bulletinTypes.form.autoVideoHelp')}</p>
+                        </div>
+                    )}
+                    {!form.data.requires_approval && <p className="mt-4 text-sm text-amber-700">{t('bulletinTypes.form.requiresApprovalOff')}</p>}
                     {!form.data.default_auto_generate_ai_response && <div className="mt-4"><StatusBadge tone="warning">{t('bulletinTypes.automation.aiManualApproval')}</StatusBadge></div>}
                 </DashboardPanel>
 

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -14,6 +15,7 @@ class BulletinPromptRun extends Model
 
     protected $fillable = [
         'bulletin_type_id',
+        'language_id',
         'prompt_profile_id',
         'edition_id',
         'script_id',
@@ -58,6 +60,29 @@ class BulletinPromptRun extends Model
     public function bulletinType(): BelongsTo
     {
         return $this->belongsTo(BulletinType::class);
+    }
+
+    public function language(): BelongsTo
+    {
+        return $this->belongsTo(Language::class);
+    }
+
+    /**
+     * The language the script has to be written in.
+     */
+    public function outputLanguage(): ?Language
+    {
+        return $this->language ?? $this->bulletinType?->language;
+    }
+
+    /**
+     * An execution shows the main language. The other languages must not overwrite it.
+     */
+    public function mainEditorialScheduleRun(): BelongsTo
+    {
+        return $this->editorialScheduleRun()->where(fn (Builder $query) => $query
+            ->whereNull('bulletin_prompt_run_id')
+            ->orWhere('bulletin_prompt_run_id', $this->id));
     }
 
     public function promptProfile(): BelongsTo

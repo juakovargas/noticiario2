@@ -96,6 +96,16 @@ class ScriptProductionMetadataController extends Controller
             }
         }
 
+        $productionStatus = $markReady
+            ? 'ready_for_production'
+            : ($validated['production_status'] ?? $script->production_status ?? 'draft');
+
+        if (! $script->isApproved()
+            && ($markReady || $productionStatus !== $script->production_status)
+            && in_array($productionStatus, Script::APPROVAL_REQUIRED_PRODUCTION_STATUSES, true)) {
+            return back()->withErrors(['production_status' => 'Approve the script before moving it to production.']);
+        }
+
         $script->update([
             'production_name' => $validated['production_name'] ?? null,
             'final_title' => $validated['final_title'] ?? null,
@@ -106,7 +116,7 @@ class ScriptProductionMetadataController extends Controller
             'target_platforms' => $validated['target_platforms'] ?? [],
             'seo_title' => $validated['seo_title'] ?? null,
             'seo_description' => $validated['seo_description'] ?? null,
-            'production_status' => $markReady ? 'ready_for_production' : ($validated['production_status'] ?? $script->production_status ?? 'draft'),
+            'production_status' => $productionStatus,
             'ready_for_production_at' => $markReady ? now() : $script->ready_for_production_at,
             'ready_for_production_by' => $markReady ? $request->user()?->id : $script->ready_for_production_by,
         ]);

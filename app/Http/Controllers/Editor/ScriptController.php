@@ -11,19 +11,24 @@ use App\Models\Language;
 use App\Models\MediaFile;
 use App\Models\Script;
 use App\Models\ScriptAudioRender;
+use App\Models\ScriptVideoRender;
+use App\Services\EditorialReview\ScriptReviewItemGenerator;
 use App\Support\EditorialLanguage;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class ScriptController extends Controller
 {
-    public function __construct(private readonly EditorialLanguage $editorialLanguage)
-    {
+    public function __construct(
+        private readonly EditorialLanguage $editorialLanguage,
+        private readonly ScriptReviewItemGenerator $reviewItemGenerator,
+    ) {
     }
 
     public function index(Request $request): Response
@@ -94,7 +99,7 @@ class ScriptController extends Controller
                 })
                 ->when($filters['location_id'] !== '', fn (Builder $q) => $q->whereHas('bulletinPromptRun.bulletinType', fn (Builder $b) => $b->where('location_id', $filters['location_id'])))
                 ->when($filters['news_category_id'] !== '', fn (Builder $q) => $q->whereHas('bulletinPromptRun.bulletinType', fn (Builder $b) => $b->where('news_category_id', $filters['news_category_id'])))
-                ->when($filters['language_id'] !== '', fn (Builder $q) => $q->whereHas('bulletinPromptRun.bulletinType', fn (Builder $b) => $b->where('language_id', $filters['language_id'])))
+                ->when($filters['language_id'] !== '', fn (Builder $q) => $q->whereIn('language', Language::query()->whereKey($filters['language_id'])->select('code')))
                 ->when($filters['edition_type'] !== '', fn (Builder $q) => $q->whereHas('bulletinPromptRun.bulletinType', fn (Builder $b) => $b->where('edition_type', $filters['edition_type'])))
                 ->when($filters['source_verification_status'] !== '', fn (Builder $q) => $q->whereHas('sourceReferences', fn (Builder $s) => $s->where('verification_status', $filters['source_verification_status'])))
                 ->when($filters['execution_mode'] !== '', function (Builder $q) use ($filters): void {
@@ -221,7 +226,11 @@ class ScriptController extends Controller
             ->get();
         $latestAudioRender = $audioRenders->first();
 
+        $latestVideoRender = $script->videoRenders()->latest('id')->first();
+
         return Inertia::render('Editor/Scripts/Show', [
+            'latestVideoRender' => $latestVideoRender ? $this->videoRenderPayload($script, $latestVideoRender) : null,
+            'audioProvider' => config('services.tts.provider') === 'piper' ? 'Piper' : 'ElevenLabs',
             'latestAudioRender' => $latestAudioRender ? $this->audioRenderPayload($script, $latestAudioRender) : null,
             'audioRenders' => $audioRenders
                 ->map(fn (ScriptAudioRender $audioRender) => $this->audioRenderPayload($script, $audioRender))
@@ -238,6 +247,7 @@ class ScriptController extends Controller
                 'outro' => $script->outro,
                 'estimated_duration_seconds' => $script->estimated_duration_seconds,
                 'review_status' => $script->review_status ?? 'pending',
+                'is_approved' => $script->isApproved(),
                 'production_status' => $script->production_status ?? 'draft',
                 'final_title' => $script->final_title,
                 'production_name' => $script->production_name,
@@ -350,6 +360,22 @@ class ScriptController extends Controller
         ];
     }
 
+    private function videoRenderPayload(Script $script, ScriptVideoRender $videoRender): array
+    {
+        $isReady = $videoRender->status === 'completed' && filled($videoRender->video_path);
+
+        return [
+            'id' => $videoRender->id,
+            'status' => $videoRender->status,
+            'format' => $videoRender->format,
+            'images' => $videoRender->images ?? [],
+            'video_url' => $isReady ? MediaFile::publicDiskUrl($videoRender->video_path) : null,
+            'download_url' => $isReady ? route('editor.scripts.video-renders.download', [$script, $videoRender]) : null,
+            'duration_seconds' => $videoRender->duration_seconds,
+            'error_message' => $videoRender->error_message,
+        ];
+    }
+
     private function audioUrl(ScriptAudioRender $audioRender): ?string
     {
         if (! $audioRender->audio_path) {
@@ -368,6 +394,7 @@ class ScriptController extends Controller
         return Inertia::render('Editor/Scripts/Edit', [
             'script' => $script,
             ...$this->formOptions(),
+            'statuses' => array_values(array_unique(['draft', 'review', 'archived', $script->status])),
         ]);
     }
 
@@ -379,9 +406,34 @@ class ScriptController extends Controller
 
         $data['language'] = $this->editorialLanguage->resolveCode($edition->location, $data['language'] ?? null);
 
-        $script->update($data);
+        $script->fill($data);
+        $textChanged = $this->textChanged($script);
+        $reopened = $script->isDirty('status') && in_array($script->status, ['draft', 'review'], true);
+
+        if ($textChanged || ($reopened && $script->isApproved())) {
+            $script->withdrawApproval();
+        }
+
+        if ($textChanged) {
+            $script->metadata = [...($script->metadata ?? []), 'text_edited' => true];
+        }
+
+        DB::transaction(function () use ($script, $textChanged): void {
+            $script->save();
+
+            if ($textChanged) {
+                $this->reviewItemGenerator->syncWithText($script);
+            }
+        });
 
         return to_route('editor.scripts.index')->with('success', 'Script updated successfully.');
+    }
+
+    private function textChanged(Script $script): bool
+    {
+        return collect(['intro', 'body', 'outro'])->contains(
+            fn (string $field): bool => trim((string) $script->getOriginal($field)) !== trim((string) $script->{$field})
+        );
     }
 
     public function destroy(Script $script): RedirectResponse
@@ -441,7 +493,7 @@ class ScriptController extends Controller
                     'title' => $edition->title,
                     'default_language_code' => $edition->location?->defaultLanguage?->code,
                 ]),
-            'statuses' => ['draft', 'review', 'approved', 'rejected', 'archived'],
+            'statuses' => ['draft', 'review', 'archived'],
             'languages' => $this->editorialLanguage->activeLanguageOptions()->values(),
         ];
     }

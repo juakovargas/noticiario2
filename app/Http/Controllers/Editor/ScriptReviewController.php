@@ -8,6 +8,7 @@ use App\Models\ScriptReviewItem;
 use App\Models\SourceReference;
 use App\Services\EditorialReview\ScriptReviewItemGenerator;
 use App\Services\Messages\InternalMessageService;
+use App\Services\Video\ScriptMediaProducer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -126,7 +127,17 @@ class ScriptReviewController extends Controller
             'review_status' => ['nullable', Rule::in(['pending', 'in_review', 'needs_sources', 'needs_changes', 'verified', 'approved', 'rejected'])],
         ]);
 
-        $script->update($data);
+        $status = $data['review_status'] ?? $script->review_status;
+
+        if ($status !== $script->review_status && in_array($status, ['verified', 'approved'], true)) {
+            return back()->with('error', 'Use the review actions to verify or approve this script.');
+        }
+
+        if ($status !== $script->review_status && $script->isApproved()) {
+            $script->withdrawApproval($status);
+        }
+
+        $script->update([...$data, 'review_status' => $status]);
 
         return back()->with('success', 'Review notes saved.');
     }
@@ -150,13 +161,17 @@ class ScriptReviewController extends Controller
 
         $scriptReviewItem->update($data);
 
+        if (! in_array($data['verification_status'], ['verified', 'not_applicable'], true)
+            && in_array($script->review_status, ['verified', 'approved'], true)) {
+            $script->withdrawApproval('in_review')->save();
+        }
+
         return back()->with('success', 'Review item saved.');
     }
 
     public function markInReview(Request $request, Script $script): RedirectResponse
     {
-        $script->update([
-            'review_status' => 'in_review',
+        $script->withdrawApproval('in_review')->update([
             'reviewed_by' => $request->user()->id,
             'reviewed_at' => now(),
         ]);
@@ -166,16 +181,11 @@ class ScriptReviewController extends Controller
 
     public function markVerified(Request $request, Script $script): RedirectResponse
     {
-        $hasBlockingItems = $script->reviewItems()
-            ->whereIn('verification_status', ['needs_source', 'needs_changes', 'rejected'])
-            ->exists();
-
-        if ($hasBlockingItems) {
-            return back()->with('error', 'This script cannot be approved until review issues are resolved.');
+        if (! $script->reviewIsComplete()) {
+            return back()->with('error', $this->incompleteReviewMessage($script));
         }
 
-        $script->update([
-            'review_status' => 'verified',
+        $script->withdrawApproval('verified')->update([
             'reviewed_by' => $request->user()->id,
             'reviewed_at' => now(),
         ]);
@@ -183,19 +193,10 @@ class ScriptReviewController extends Controller
         return back()->with('success', 'Script marked as verified.');
     }
 
-    public function approve(Request $request, Script $script): RedirectResponse
+    public function approve(Request $request, Script $script, ScriptMediaProducer $mediaProducer): RedirectResponse
     {
-        $canApproveByItems = ! $script->reviewItems()
-            ->whereNotIn('verification_status', ['verified', 'not_applicable'])
-            ->exists();
-
-        $canApproveByStatus = $script->review_status === 'verified';
-        $hasBlockingSources = $script->sourceReferences()
-            ->whereIn('verification_status', ['missing', 'broken', 'rejected'])
-            ->exists();
-
-        if ($hasBlockingSources || (! $canApproveByStatus && ! $canApproveByItems)) {
-            return back()->with('error', 'This script cannot be approved until review issues are resolved.');
+        if (! $script->reviewIsComplete()) {
+            return back()->with('error', $this->incompleteReviewMessage($script));
         }
 
         $attributes = [
@@ -209,6 +210,7 @@ class ScriptReviewController extends Controller
         }
 
         $script->update($attributes);
+        $mediaProducer->queueIfWanted($script);
 
         return back()->with('success', 'Script approved.');
     }
@@ -226,6 +228,8 @@ class ScriptReviewController extends Controller
             'rejection_reason' => $data['rejection_reason'],
         ];
 
+        $script->withdrawApproval('rejected');
+
         if (in_array('status', $script->getFillable(), true)) {
             $attributes['status'] = 'rejected';
         }
@@ -235,5 +239,12 @@ class ScriptReviewController extends Controller
         $this->messageService->sendScriptRejected($script->fresh(['bulletinPromptRun.createdBy.manager']), $request->user(), $data['rejection_reason']);
 
         return back()->with('success', 'Script rejected.');
+    }
+
+    private function incompleteReviewMessage(Script $script): string
+    {
+        return $script->reviewItems()->exists()
+            ? 'This script cannot be approved until review issues are resolved.'
+            : 'Generate and check the review items before approving this script.';
     }
 }

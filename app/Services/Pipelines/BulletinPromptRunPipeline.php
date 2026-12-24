@@ -13,6 +13,7 @@ use App\Services\Ai\Exceptions\AiProviderException;
 use App\Services\EditorialReview\SourceReferenceExtractor;
 use App\Services\PromptGeneration\BulletinPromptRunService;
 use App\Services\Scripts\ScriptProductionMetadataGenerator;
+use App\Services\Video\ScriptMediaProducer;
 use Throwable;
 
 class BulletinPromptRunPipeline
@@ -24,6 +25,7 @@ class BulletinPromptRunPipeline
         private readonly AiCostCalculator $costCalculator,
         private readonly ScriptProductionMetadataGenerator $metadataGenerator,
         private readonly SourceReferenceExtractor $sourceExtractor,
+        private readonly ScriptMediaProducer $mediaProducer,
     ) {}
 
     public function run(BulletinPromptRun $run, ?User $user = null, array $options = []): array
@@ -55,6 +57,7 @@ class BulletinPromptRunPipeline
                 'script_created' => false,
                 'metadata_generated' => false,
                 'sources_extracted' => false,
+                'approved_automatically' => false,
             ],
             'errors' => [],
             'warnings' => [],
@@ -103,6 +106,9 @@ class BulletinPromptRunPipeline
                     ];
                     $run->update(['metadata' => array_merge((array) ($run->metadata ?? []), $selectedProviderMeta)]);
                     $summary['pipeline_metadata'] = array_merge($summary['pipeline_metadata'] ?? [], $selectedProviderMeta);
+                    if ($this->wouldHaveToInventNews($run)) {
+                        return $this->fail($run, $summary, 'news_selection', 'There is no recent news for this bulletin. Check its sources, location and category.');
+                    }
                     if ($provider->requiresApiKey() && ! $provider->hasConfiguredApiKey()) {
                         return $this->fail($run, $summary, 'ai_provider', sprintf('Environment key %s is not configured.', $provider->apiKeyEnvName() ?: 'API_KEY'));
                     }
@@ -190,7 +196,8 @@ class BulletinPromptRunPipeline
                 return $this->fail($run, $summary, 'ai_response_generation', 'AI response generation failed.');
             }
 
-            if (! $refreshed->script_id || $options['force_recreate_script']) {
+            $isNewScript = ! $refreshed->script_id || $options['force_recreate_script'];
+            if ($isNewScript) {
                 if ($refreshed->script_id && $options['force_recreate_script']) {
                     $refreshed->update(['script_id' => null]);
                 }
@@ -215,6 +222,14 @@ class BulletinPromptRunPipeline
             if ($options['extract_sources']) {
                 $this->sourceExtractor->extractFromBulletinPromptRun($run);
                 $summary['steps']['sources_extracted'] = true;
+            }
+            if ($isNewScript && $run->script && $run->bulletinType?->requires_approval === false) {
+                $summary['steps']['approved_automatically'] = $run->script->fresh()->approveAutomatically();
+                if ($summary['steps']['approved_automatically']) {
+                    $this->mediaProducer->queueIfWanted($run->script->fresh());
+                } else {
+                    $summary['warnings'][] = 'The script needs a manual review before it can continue.';
+                }
             }
 
             $summary['success'] = true;
@@ -251,7 +266,7 @@ class BulletinPromptRunPipeline
             default => 'prompt_run_created',
         };
 
-        $run->editorialScheduleRun()->update([
+        $run->mainEditorialScheduleRun()->update([
             'generated_prompt' => $run->generated_prompt,
             'ai_response_text' => $run->ai_response_text,
             'parsed_response' => $run->parsed_response,
@@ -290,6 +305,20 @@ class BulletinPromptRunPipeline
     {
         $meta = (array) ($run->bulletinType?->metadata ?? []);
         return (bool) (data_get($meta, 'requires_current_news') || data_get($meta, 'requires_grounded_news') || data_get($meta, 'grounded_news_required'));
+    }
+
+    /**
+     * Without imported news or a web search the AI could only make the news up.
+     */
+    private function wouldHaveToInventNews(BulletinPromptRun $run): bool
+    {
+        $type = $run->bulletinType;
+
+        return $type !== null
+            && $type->coverage_mode !== 'none'
+            && ! $type->include_historical_context
+            && ! $this->requiresGroundedProvider($run)
+            && blank(data_get($run->fresh()->metadata, 'news_items'));
     }
 
     private function isGroundedProvider(AiProvider $provider): bool

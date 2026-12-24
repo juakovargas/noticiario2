@@ -118,6 +118,22 @@ class EditorialWorkbenchAndProductionMetadataTest extends TestCase
         $this->assertSame(['#news', '#world'], $script->hashtags);
         $this->assertSame(['youtube_shorts', 'website'], $script->target_platforms);
 
+        $ready = [
+            'production_name' => 'Bulletin One',
+            'public_description' => 'Description',
+            'hashtags' => '#news,#world',
+            'target_platforms' => ['youtube_shorts'],
+        ];
+
+        $this->actingAs($editor)
+            ->put(route('editor.scripts.production.update', $script), [...$ready, 'mark_ready_for_production' => true])
+            ->assertSessionHasErrors(['production_status']);
+        $this->actingAs($editor)
+            ->put(route('editor.scripts.production.update', $script), [...$ready, 'production_status' => 'published'])
+            ->assertSessionHasErrors(['production_status']);
+
+        $script->update(['review_status' => 'approved', 'approved_at' => now()]);
+
         $this->actingAs($editor)
             ->put(route('editor.scripts.production.update', $script), [
                 'production_name' => 'Bulletin One',

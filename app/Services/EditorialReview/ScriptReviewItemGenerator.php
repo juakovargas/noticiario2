@@ -5,10 +5,15 @@ namespace App\Services\EditorialReview;
 use App\Models\NewsItem;
 use App\Models\Script;
 use App\Models\ScriptReviewItem;
+use App\Services\Scripts\ScriptTextBlocks;
 use Illuminate\Support\Collection;
 
 class ScriptReviewItemGenerator
 {
+    public function __construct(private readonly ScriptTextBlocks $textBlocks)
+    {
+    }
+
     /**
      * @return Collection<int, ScriptReviewItem>
      */
@@ -35,6 +40,52 @@ class ScriptReviewItemGenerator
         }
 
         return $this->createItems($script);
+    }
+
+    /**
+     * Rebuild the review items from the current text after an edit. Items whose text did not
+     * change keep their verification, notes and sources; new or edited text goes back to pending.
+     */
+    public function syncWithText(Script $script): void
+    {
+        $existing = $script->reviewItems()->get();
+
+        if ($existing->isEmpty()) {
+            return;
+        }
+
+        [$linked, $textItems] = $existing->partition(fn (ScriptReviewItem $item): bool => $item->news_item_id !== null);
+        $sortOrder = 1;
+
+        foreach ($this->textBlocks->for($script) as $block) {
+            $matchKey = $textItems->search(fn (ScriptReviewItem $item): bool => $this->normalize($item->content) === $this->normalize($block['content'])
+                && ($block['headline'] === null || $item->title === $block['headline']));
+
+            if ($matchKey !== false) {
+                $textItems->pull($matchKey)->update(['sort_order' => $sortOrder++]);
+
+                continue;
+            }
+
+            $this->buildItem($script, [
+                'sort_order' => $sortOrder++,
+                'type' => $block['type'],
+                'title' => $block['title'],
+                'content' => $block['content'],
+                'required_action' => 'none',
+            ]);
+        }
+
+        $textItems->each->delete();
+
+        foreach ($linked as $item) {
+            $item->update(['sort_order' => $sortOrder++]);
+        }
+    }
+
+    private function normalize(?string $text): string
+    {
+        return trim(preg_replace('/\s+/u', ' ', (string) $text) ?? (string) $text);
     }
 
     /**
@@ -80,25 +131,18 @@ class ScriptReviewItemGenerator
                 ]));
             }
         } else {
-            $body = trim((string) $script->body);
-            $chunks = $body !== ''
-                ? collect(preg_split('/\n\s*\n/u', $body) ?: [])->map(fn (string $chunk) => trim($chunk))->filter()
-                : collect();
+            $bodyBlocks = collect($this->textBlocks->for($script))->whereNotIn('type', ['intro', 'outro']);
 
-            if ($chunks->isEmpty() && $body !== '') {
-                $chunks = collect([$body]);
+            if ($bodyBlocks->isEmpty()) {
+                $bodyBlocks = collect([['type' => 'script_block', 'title' => 'Body Block 1', 'content' => null]]);
             }
 
-            if ($chunks->isEmpty()) {
-                $chunks = collect(['']);
-            }
-
-            foreach ($chunks as $index => $chunk) {
+            foreach ($bodyBlocks as $block) {
                 $items->push($this->buildItem($script, [
                     'sort_order' => $sortOrder++,
-                    'type' => 'script_block',
-                    'title' => 'Body Block '.($index + 1),
-                    'content' => $chunk !== '' ? $chunk : null,
+                    'type' => $block['type'],
+                    'title' => $block['title'],
+                    'content' => $block['content'],
                     'required_action' => 'none',
                 ]));
             }
@@ -153,6 +197,11 @@ class ScriptReviewItemGenerator
     private function parsedItemsFromMetadata(Script $script): Collection
     {
         $metadata = is_array($script->metadata) ? $script->metadata : [];
+
+        // Once someone edits the text, the original AI answer no longer describes it.
+        if ($metadata['text_edited'] ?? false) {
+            return collect();
+        }
 
         if (is_array($metadata['parsed_response']['items'] ?? null)) {
             return collect($metadata['parsed_response']['items'])->filter(fn ($item) => is_array($item))->values();

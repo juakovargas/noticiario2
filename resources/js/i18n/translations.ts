@@ -5481,3 +5481,309 @@ Object.assign(translations.fr, {
     'help.editor.scriptShow.actions': "Utilisez Generer l'audio lorsque le texte du script est pret. Cette premiere version s'execute de facon synchrone, donc la requete attend pendant qu'ElevenLabs cree le MP3.",
     'help.editor.scriptShow.next': "Les prochaines versions pourront ajouter le choix de voix, plusieurs voix, la generation en file d'attente, une musique d'intro et le rendu video final.",
 });
+
+Object.assign(translations.en, {
+    "Approve the script before generating audio.": "Approve the script before generating audio.",
+    "Approve the script before moving it to production.": "Approve the script before moving it to production.",
+    "Generate and check the review items before approving this script.": "Generate and check the review items before approving this script.",
+    "Use the review actions to verify or approve this script.": "Use the review actions to verify or approve this script.",
+    "This script cannot be approved until review issues are resolved.": "This script cannot be approved until review issues are resolved.",
+    "You cannot assign a role with more access than your own.": "You cannot assign a role with more access than your own.",
+    "You cannot grant permissions that you do not have.": "You cannot grant permissions that you do not have.",
+    "You cannot impersonate an inactive user.": "You cannot impersonate an inactive user.",
+    "Your account is inactive.": "Your account is inactive.",
+    "The super-admin role cannot be renamed.": "The super-admin role cannot be renamed.",
+});
+
+Object.assign(translations.es, {
+    "Approve the script before generating audio.": "Aprueba el guion antes de generar el audio.",
+    "Approve the script before moving it to production.": "Aprueba el guion antes de pasarlo a producción.",
+    "Generate and check the review items before approving this script.": "Genera y comprueba los elementos de revisión antes de aprobar este guion.",
+    "Use the review actions to verify or approve this script.": "Usa las acciones de revisión para verificar o aprobar este guion.",
+    "This script cannot be approved until review issues are resolved.": "Este guion no puede aprobarse hasta resolver los problemas de revisión.",
+    "You cannot assign a role with more access than your own.": "No puedes asignar un rol con más acceso que el tuyo.",
+    "You cannot grant permissions that you do not have.": "No puedes conceder permisos que tú no tienes.",
+    "You cannot impersonate an inactive user.": "No puedes entrar como un usuario inactivo.",
+    "Your account is inactive.": "Tu cuenta está inactiva.",
+    "The super-admin role cannot be renamed.": "El rol super-admin no se puede renombrar.",
+});
+
+Object.assign(translations.fr, {
+    "Approve the script before generating audio.": "Approuvez le script avant de générer l'audio.",
+    "Approve the script before moving it to production.": "Approuvez le script avant de le passer en production.",
+    "Generate and check the review items before approving this script.": "Générez et vérifiez les éléments de révision avant d'approuver ce script.",
+    "Use the review actions to verify or approve this script.": "Utilisez les actions de révision pour vérifier ou approuver ce script.",
+    "This script cannot be approved until review issues are resolved.": "Ce script ne peut pas être approuvé tant que les problèmes de révision ne sont pas résolus.",
+    "You cannot assign a role with more access than your own.": "Vous ne pouvez pas attribuer un rôle avec plus d'accès que le vôtre.",
+    "You cannot grant permissions that you do not have.": "Vous ne pouvez pas accorder des permissions que vous n'avez pas.",
+    "You cannot impersonate an inactive user.": "Vous ne pouvez pas vous connecter en tant qu'utilisateur inactif.",
+    "Your account is inactive.": "Votre compte est inactif.",
+    "The super-admin role cannot be renamed.": "Le rôle super-admin ne peut pas être renommé.",
+});
+
+Object.assign(translations.en, {
+    'bulletinTypes.form.requiresApproval': "Require script approval",
+    'bulletinTypes.form.requiresApprovalOff': "New scripts from this bulletin will be approved automatically, unless they have source problems.",
+});
+
+Object.assign(translations.es, {
+    'bulletinTypes.form.requiresApproval': "Exigir aprobación del guion",
+    'bulletinTypes.form.requiresApprovalOff': "Los guiones nuevos de este noticiario se aprobarán solos, salvo que tengan problemas con las fuentes.",
+});
+
+Object.assign(translations.fr, {
+    'bulletinTypes.form.requiresApproval': "Exiger l'approbation du script",
+    'bulletinTypes.form.requiresApprovalOff': "Les nouveaux scripts de ce bulletin seront approuvés automatiquement, sauf en cas de problème de sources.",
+});
+
+Object.assign(translations.en, {
+    "Video": "Video",
+    "Generate video": "Generate video",
+    "Generating video": "Generating video",
+    "Download video": "Download video",
+    "Vertical (TikTok, Reels, Shorts)": "Vertical (TikTok, Reels, Shorts)",
+    "Horizontal (YouTube)": "Horizontal (YouTube)",
+    "No video generated yet": "No video generated yet",
+    "Video status": "Video status",
+    "Video generation failed.": "Video generation failed.",
+    "The video is being generated.": "The video is being generated.",
+    "Approve the script before generating the video.": "Approve the script before generating the video.",
+    "Generate the audio before the video.": "Generate the audio before the video.",
+    "The text changed after the audio was made. Generate the audio again.": "The text changed after the audio was made. Generate the audio again.",
+    "Video file not found.": "Video file not found.",
+    "Piper voice model is not configured.": "Piper voice model is not configured.",
+});
+
+Object.assign(translations.es, {
+    "Video": "Vídeo",
+    "Generate video": "Generar vídeo",
+    "Generating video": "Generando vídeo",
+    "Download video": "Descargar vídeo",
+    "Vertical (TikTok, Reels, Shorts)": "Vertical (TikTok, Reels, Shorts)",
+    "Horizontal (YouTube)": "Horizontal (YouTube)",
+    "No video generated yet": "Aún no hay vídeo generado",
+    "Video status": "Estado del vídeo",
+    "Video generation failed.": "No se pudo generar el vídeo.",
+    "The video is being generated.": "El vídeo se está generando.",
+    "Approve the script before generating the video.": "Aprueba el guion antes de generar el vídeo.",
+    "Generate the audio before the video.": "Genera el audio antes que el vídeo.",
+    "The text changed after the audio was made. Generate the audio again.": "El texto cambió después de crear el audio. Genera el audio otra vez.",
+    "Video file not found.": "No se encuentra el archivo de vídeo.",
+    "Piper voice model is not configured.": "El modelo de voz de Piper no está configurado.",
+});
+
+Object.assign(translations.fr, {
+    "Video": "Vidéo",
+    "Generate video": "Générer la vidéo",
+    "Generating video": "Génération de la vidéo",
+    "Download video": "Télécharger la vidéo",
+    "Vertical (TikTok, Reels, Shorts)": "Vertical (TikTok, Reels, Shorts)",
+    "Horizontal (YouTube)": "Horizontal (YouTube)",
+    "No video generated yet": "Aucune vidéo générée",
+    "Video status": "État de la vidéo",
+    "Video generation failed.": "La vidéo n'a pas pu être générée.",
+    "The video is being generated.": "La vidéo est en cours de génération.",
+    "Approve the script before generating the video.": "Approuvez le script avant de générer la vidéo.",
+    "Generate the audio before the video.": "Générez l'audio avant la vidéo.",
+    "The text changed after the audio was made. Generate the audio again.": "Le texte a changé après la création de l'audio. Générez-le à nouveau.",
+    "Video file not found.": "Fichier vidéo introuvable.",
+    "Piper voice model is not configured.": "Le modèle de voix Piper n'est pas configuré.",
+});
+
+Object.assign(translations.en, {
+    'bulletinTypes.form.autoVideo': "Create audio and video automatically",
+    'bulletinTypes.form.videoFormat': "Video format",
+    'bulletinTypes.form.videoFormatBoth': "Both formats",
+    'bulletinTypes.form.autoVideoHelp': "They are made as soon as the script is approved. With ElevenLabs, each audio has a cost.",
+});
+
+Object.assign(translations.es, {
+    'bulletinTypes.form.autoVideo': "Crear audio y vídeo automáticamente",
+    'bulletinTypes.form.videoFormat': "Formato del vídeo",
+    'bulletinTypes.form.videoFormatBoth': "Los dos formatos",
+    'bulletinTypes.form.autoVideoHelp': "Se crean en cuanto el guion queda aprobado. Con ElevenLabs, cada audio tiene coste.",
+});
+
+Object.assign(translations.fr, {
+    'bulletinTypes.form.autoVideo': "Créer l'audio et la vidéo automatiquement",
+    'bulletinTypes.form.videoFormat': "Format de la vidéo",
+    'bulletinTypes.form.videoFormatBoth': "Les deux formats",
+    'bulletinTypes.form.autoVideoHelp': "Ils sont créés dès que le script est approuvé. Avec ElevenLabs, chaque audio a un coût.",
+});
+
+Object.assign(translations.en, {
+    'Image credits': 'Image credits',
+});
+
+Object.assign(translations.es, {
+    'Image credits': 'Créditos de las imágenes',
+});
+
+Object.assign(translations.fr, {
+    'Image credits': 'Crédits des images',
+});
+
+Object.assign(translations.en, {
+    'bulletinTypes.form.additionalLanguages': "Other languages",
+    'bulletinTypes.form.additionalLanguagesHelp': "A separate script, audio and video is made in each one from the same news. Each language makes its own AI request.",
+});
+
+Object.assign(translations.es, {
+    'bulletinTypes.form.additionalLanguages': "Otros idiomas",
+    'bulletinTypes.form.additionalLanguagesHelp': "Se crea un guion, un audio y un vídeo aparte en cada uno, a partir de las mismas noticias. Cada idioma hace su propia petición a la IA.",
+});
+
+Object.assign(translations.fr, {
+    'bulletinTypes.form.additionalLanguages': "Autres langues",
+    'bulletinTypes.form.additionalLanguagesHelp': "Un script, un audio et une vidéo distincts sont créés dans chaque langue à partir des mêmes actualités. Chaque langue fait sa propre requête à l'IA.",
+});
+
+Object.assign(translations.en, {
+    'channels.title': "Channels",
+    'channels.description': "Your accounts in each network. New videos are assigned to the channels of their location.",
+    'channels.fallback': "A location without a channel uses the one of the area it belongs to: Albacete goes to Spain. The global channel only receives global bulletins.",
+    'channels.new': "New channel",
+    'channels.edit': "Edit channel",
+    'channels.name': "Name",
+    'channels.platform': "Network",
+    'channels.platform.other': "Other",
+    'channels.url': "Channel address (optional)",
+    'channels.location': "Location",
+    'channels.choose': "Choose",
+    'channels.language': "Language",
+    'channels.anyLanguage': "Any language",
+    'channels.format': "Preferred video format",
+    'channels.vertical': "Vertical",
+    'channels.horizontal': "Horizontal",
+    'channels.active': "Active",
+    'channels.inactive': "Inactive",
+    'channels.pending': "To publish",
+    'channels.empty': "There are no channels yet.",
+    'channels.save': "Save",
+    'channels.cancel': "Cancel",
+    'channels.editAction': "Edit",
+    'channels.delete': "Delete",
+    'channels.confirmDelete': "Delete this channel? Its unpublished videos will leave the list.",
+    'channels.saved': "Channel saved.",
+    'channels.deleted': "Channel deleted.",
+    'channels.none': "No channel for this location",
+    'publications.title': "Publications",
+    'publications.description': "Finished videos with their text, ready to upload to each channel.",
+    'publications.manual': "Uploading is still done by hand: download the video, copy the text and mark it as published.",
+    'publications.status.pending': "To publish",
+    'publications.status.published': "Published",
+    'publications.status.skipped': "Skipped",
+    'publications.empty': "Nothing here.",
+    'publications.text': "Text",
+    'publications.copy': "Copy text",
+    'publications.copied': "Copied",
+    'publications.download': "Download video",
+    'publications.link': "Link to the post (optional)",
+    'publications.markPublished': "Mark as published",
+    'publications.skip': "Skip",
+    'publications.undo': "Back to the list",
+    'publications.view': "View post",
+    'publications.openChannel': "Open channel",
+    'publications.saved': "Publication updated.",
+    'publications.cannotPublish': "The script is not approved, or its text changed after the video was made.",
+});
+
+Object.assign(translations.es, {
+    'channels.title': "Canales",
+    'channels.description': "Tus cuentas en cada red. Los vídeos nuevos se asignan a los canales de su localización.",
+    'channels.fallback': "Una localización sin canal usa el de la zona a la que pertenece: Albacete va al de España. El canal global solo recibe noticiarios globales.",
+    'channels.new': "Canal nuevo",
+    'channels.edit': "Editar canal",
+    'channels.name': "Nombre",
+    'channels.platform': "Red",
+    'channels.platform.other': "Otra",
+    'channels.url': "Dirección del canal (opcional)",
+    'channels.location': "Localización",
+    'channels.choose': "Elige",
+    'channels.language': "Idioma",
+    'channels.anyLanguage': "Cualquier idioma",
+    'channels.format': "Formato de vídeo preferido",
+    'channels.vertical': "Vertical",
+    'channels.horizontal': "Horizontal",
+    'channels.active': "Activo",
+    'channels.inactive': "Inactivo",
+    'channels.pending': "Por publicar",
+    'channels.empty': "Todavía no hay canales.",
+    'channels.save': "Guardar",
+    'channels.cancel': "Cancelar",
+    'channels.editAction': "Editar",
+    'channels.delete': "Eliminar",
+    'channels.confirmDelete': "¿Eliminar este canal? Sus vídeos sin publicar saldrán de la lista.",
+    'channels.saved': "Canal guardado.",
+    'channels.deleted': "Canal eliminado.",
+    'channels.none': "Sin canal para esta localización",
+    'publications.title': "Publicaciones",
+    'publications.description': "Vídeos terminados con su texto, listos para subir a cada canal.",
+    'publications.manual': "Por ahora se suben a mano: descarga el vídeo, copia el texto y márcalo como publicado.",
+    'publications.status.pending': "Por publicar",
+    'publications.status.published': "Publicados",
+    'publications.status.skipped': "Descartados",
+    'publications.empty': "No hay nada aquí.",
+    'publications.text': "Texto",
+    'publications.copy': "Copiar texto",
+    'publications.copied': "Copiado",
+    'publications.download': "Descargar vídeo",
+    'publications.link': "Enlace a la publicación (opcional)",
+    'publications.markPublished': "Marcar como publicado",
+    'publications.skip': "Descartar",
+    'publications.undo': "Volver a la lista",
+    'publications.view': "Ver publicación",
+    'publications.openChannel': "Abrir canal",
+    'publications.saved': "Publicación actualizada.",
+    'publications.cannotPublish': "El guion no está aprobado o su texto cambió después de hacer el vídeo.",
+});
+
+Object.assign(translations.fr, {
+    'channels.title': "Chaînes",
+    'channels.description': "Vos comptes sur chaque réseau. Les nouvelles vidéos sont attribuées aux chaînes de leur lieu.",
+    'channels.fallback': "Un lieu sans chaîne utilise celle de la zone à laquelle il appartient : Albacete va sur celle de l'Espagne. La chaîne mondiale ne reçoit que les journaux mondiaux.",
+    'channels.new': "Nouvelle chaîne",
+    'channels.edit': "Modifier la chaîne",
+    'channels.name': "Nom",
+    'channels.platform': "Réseau",
+    'channels.platform.other': "Autre",
+    'channels.url': "Adresse de la chaîne (facultatif)",
+    'channels.location': "Lieu",
+    'channels.choose': "Choisir",
+    'channels.language': "Langue",
+    'channels.anyLanguage': "Toutes les langues",
+    'channels.format': "Format vidéo préféré",
+    'channels.vertical': "Vertical",
+    'channels.horizontal': "Horizontal",
+    'channels.active': "Active",
+    'channels.inactive': "Inactive",
+    'channels.pending': "À publier",
+    'channels.empty': "Il n'y a pas encore de chaînes.",
+    'channels.save': "Enregistrer",
+    'channels.cancel': "Annuler",
+    'channels.editAction': "Modifier",
+    'channels.delete': "Supprimer",
+    'channels.confirmDelete': "Supprimer cette chaîne ? Ses vidéos non publiées quitteront la liste.",
+    'channels.saved': "Chaîne enregistrée.",
+    'channels.deleted': "Chaîne supprimée.",
+    'channels.none': "Aucune chaîne pour ce lieu",
+    'publications.title': "Publications",
+    'publications.description': "Vidéos terminées avec leur texte, prêtes à mettre en ligne sur chaque chaîne.",
+    'publications.manual': "Pour l'instant, la mise en ligne est manuelle : téléchargez la vidéo, copiez le texte et marquez-la comme publiée.",
+    'publications.status.pending': "À publier",
+    'publications.status.published': "Publiées",
+    'publications.status.skipped': "Écartées",
+    'publications.empty': "Rien ici.",
+    'publications.text': "Texte",
+    'publications.copy': "Copier le texte",
+    'publications.copied': "Copié",
+    'publications.download': "Télécharger la vidéo",
+    'publications.link': "Lien vers la publication (facultatif)",
+    'publications.markPublished': "Marquer comme publiée",
+    'publications.skip': "Écarter",
+    'publications.undo': "Remettre dans la liste",
+    'publications.view': "Voir la publication",
+    'publications.openChannel': "Ouvrir la chaîne",
+    'publications.saved': "Publication mise à jour.",
+    'publications.cannotPublish': "Le script n'est pas approuvé, ou son texte a changé après la création de la vidéo.",
+});

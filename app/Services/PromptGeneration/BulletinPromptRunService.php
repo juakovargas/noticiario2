@@ -5,11 +5,15 @@ namespace App\Services\PromptGeneration;
 use App\Models\BulletinPromptRun;
 use App\Models\BulletinType;
 use App\Models\Edition;
+use App\Models\Language;
+use App\Models\NewsItem;
 use App\Models\PromptProfile;
 use App\Models\Script;
+use App\Models\SourceReference;
 use App\Services\EditorialScheduling\AiResponseParser;
 use App\Support\GeneratesUniqueSlug;
 use Carbon\Carbon;
+use Illuminate\Support\Str;
 use App\Support\Timezones\TimezoneResolver;
 use App\Services\Scripts\ScriptProductionMetadataGenerator;
 
@@ -21,13 +25,18 @@ class BulletinPromptRunService
         private readonly BulletinPromptGenerator $promptGenerator,
         private readonly AiResponseParser $parser,
         private readonly ScriptProductionMetadataGenerator $metadataGenerator,
-    private readonly TimezoneResolver $timezoneResolver,
+        private readonly TimezoneResolver $timezoneResolver,
+        private readonly BulletinNewsSelector $newsSelector,
     ) {
     }
 
-    public function createFromBulletinType(BulletinType $bulletinType, ?int $userId = null, ?string $scheduledForInput = null): BulletinPromptRun
+    /**
+     * @param  Language|null  $language  One of the bulletin's languages. The main one by default.
+     */
+    public function createFromBulletinType(BulletinType $bulletinType, ?int $userId = null, ?string $scheduledForInput = null, ?Language $language = null): BulletinPromptRun
     {
-        $bulletinType->loadMissing(['location', 'newsCategory', 'language', 'promptProfile']);
+        $bulletinType->loadMissing(['location', 'newsCategory', 'language', 'additionalLanguages', 'promptProfile']);
+        $language ??= $bulletinType->language;
 
         $profile = $bulletinType->promptProfile
             ?: PromptProfile::query()->where('is_active', true)->where('is_default', true)->first()
@@ -38,13 +47,17 @@ class BulletinPromptRunService
         $localizedSchedule = $scheduledFor->copy()->timezone($displayTimezone)->locale('es')->isoFormat('D [de] MMMM [de] YYYY, HH:mm');
         $title = sprintf('%s - %s', $bulletinType->name, $localizedSchedule);
 
+        if ($language && $bulletinType->allLanguages()->count() > 1) {
+            $title .= sprintf(' [%s]', Str::upper($language->code));
+        }
+
         $edition = Edition::query()->create([
             'location_id' => $bulletinType->location_id,
             'title' => $title,
             'slug' => $this->uniqueSlug(Edition::class, $title),
             'edition_type' => $bulletinType->edition_type ?? 'special',
             'scheduled_for' => $scheduledFor,
-            'language' => $bulletinType->language?->code,
+            'language' => $language?->code,
             'status' => 'planning',
             'target_duration_seconds' => $bulletinType->target_duration_seconds,
             'description' => $bulletinType->description,
@@ -56,6 +69,7 @@ class BulletinPromptRunService
 
         return BulletinPromptRun::query()->create([
             'bulletin_type_id' => $bulletinType->id,
+            'language_id' => $language?->id,
             'prompt_profile_id' => $profile?->id,
             'created_by' => $userId,
             'title' => $title,
@@ -67,9 +81,11 @@ class BulletinPromptRunService
 
     public function generatePrompt(BulletinPromptRun $run): string
     {
-        $prompt = $this->promptGenerator->generate($run);
+        $stories = $this->newsSelector->select($run);
+        $prompt = $this->promptGenerator->generate($run, $stories);
 
         $run->update([
+            'metadata' => [...($run->metadata ?? []), 'news_items' => $stories],
             'generated_prompt' => $prompt,
             'prompt_generated_at' => now(),
             'status' => 'prompt_ready',
@@ -98,6 +114,30 @@ class BulletinPromptRunService
         $this->syncEditorialScheduleRun($run->fresh());
 
         return $run->refresh();
+    }
+
+    /**
+     * Keep the news the script was written from next to it, so a reviewer can check each story.
+     */
+    private function attachNewsSources(BulletinPromptRun $run, Script $script): void
+    {
+        foreach ((array) data_get($run->metadata, 'news_items', []) as $story) {
+            $url = $story['url'] ?? null;
+
+            SourceReference::query()->create([
+                'bulletin_prompt_run_id' => $run->id,
+                'script_id' => $script->id,
+                'edition_id' => $run->edition_id,
+                'news_item_id' => NewsItem::query()->whereKey($story['id'])->exists() ? $story['id'] : null,
+                'title' => $story['title'],
+                'source_name' => $story['sources'][0] ?? null,
+                'source_url' => $url,
+                'source_domain' => $url ? Str::of((string) parse_url($url, PHP_URL_HOST))->lower()->replaceStart('www.', '')->value() ?: null : null,
+                'source_type' => 'rss',
+                'verification_status' => 'pending',
+                'metadata' => ['reported_by' => $story['sources']],
+            ]);
+        }
     }
 
     public function createScript(BulletinPromptRun $run): Script
@@ -141,7 +181,7 @@ class BulletinPromptRunService
             'production_name' => $run->title,
             'status' => 'draft',
             'production_status' => 'draft',
-            'language' => $run->edition?->language ?: $run->bulletinType?->language?->code,
+            'language' => $run->edition?->language ?: $run->outputLanguage()?->code,
             'intro' => $intro,
             'body' => $body,
             'outro' => $outro,
@@ -163,6 +203,8 @@ class BulletinPromptRunService
             ],
         ]);
 
+
+        $this->attachNewsSources($run, $script);
 
         $generated = $this->metadataGenerator->generateForScript($script, $run);
         $fillable = ['production_name','final_title','public_description','short_description','hashtags','social_copy','target_platforms','seo_title','seo_description','production_status'];
@@ -209,7 +251,7 @@ class BulletinPromptRunService
             default => 'prompt_run_created',
         };
 
-        $run->editorialScheduleRun()->update([
+        $run->mainEditorialScheduleRun()->update([
             'generated_prompt' => $run->generated_prompt,
             'ai_response_text' => $run->ai_response_text,
             'parsed_response' => $run->parsed_response,

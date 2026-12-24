@@ -77,6 +77,7 @@ export default function ProductionEdit({ script, productionStatuses, targetPlatf
                             <select className="w-full rounded-md border border-slate-300 px-3 py-2" value={data.production_status} onChange={(e) => setData('production_status', e.target.value)}>
                                 {productionStatuses.map((status) => <option key={status} value={status}>{status}</option>)}
                             </select>
+                            <InputError message={errors.production_status ? t(errors.production_status) : undefined} />
                         </div>
                         <div className="flex flex-wrap gap-2">
                             <Button type="submit" disabled={processing}>{t('Save metadata')}</Button>

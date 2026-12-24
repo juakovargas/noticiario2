@@ -5,13 +5,17 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Collection;
 
 class BulletinType extends Model
 {
     use HasFactory, SoftDeletes;
+
+    public const VIDEO_FORMAT_BOTH = 'both';
 
     protected $fillable = [
         'name',
@@ -35,6 +39,9 @@ class BulletinType extends Model
         'default_auto_create_script',
         'default_auto_generate_metadata',
         'default_auto_extract_sources',
+        'requires_approval',
+        'auto_generate_video',
+        'video_format',
         'coverage_mode',
         'coverage_starts_offset_minutes',
         'coverage_ends_offset_minutes',
@@ -62,6 +69,8 @@ class BulletinType extends Model
             'default_auto_create_script' => 'boolean',
             'default_auto_generate_metadata' => 'boolean',
             'default_auto_extract_sources' => 'boolean',
+            'requires_approval' => 'boolean',
+            'auto_generate_video' => 'boolean',
             'is_active' => 'boolean',
             'metadata' => 'array',
         ];
@@ -80,6 +89,25 @@ class BulletinType extends Model
     public function language(): BelongsTo
     {
         return $this->belongsTo(Language::class);
+    }
+
+    public function additionalLanguages(): BelongsToMany
+    {
+        return $this->belongsToMany(Language::class)->orderBy('sort_order')->orderBy('name');
+    }
+
+    /**
+     * Every language the bulletin is made in, the main one first.
+     *
+     * @return Collection<int, Language>
+     */
+    public function allLanguages(): Collection
+    {
+        return collect([$this->language])
+            ->concat($this->additionalLanguages->where('is_active', true))
+            ->filter()
+            ->unique('id')
+            ->values();
     }
 
     public function promptProfile(): BelongsTo

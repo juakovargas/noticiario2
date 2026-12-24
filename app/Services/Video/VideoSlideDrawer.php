@@ -15,6 +15,9 @@ class VideoSlideDrawer
 
     private string $regular;
 
+    /** @var array<string, GdImage|null> */
+    private array $backgrounds = [];
+
     public function __construct()
     {
         $this->bold = resource_path('fonts/Poppins-Bold.ttf');
@@ -22,7 +25,7 @@ class VideoSlideDrawer
     }
 
     /**
-     * @param  array{header: string, date: string, headline: string|null, caption: string, notice: string, progress: float, color?: string|null, small?: bool}  $slide
+     * @param  array{header: string, date: string, headline: string|null, caption: string, notice: string, progress: float, color?: string|null, small?: bool, image?: string|null, image_credit?: string|null}  $slide
      */
     public function draw(array $slide, int $width, int $height, string $path): void
     {
@@ -32,9 +35,21 @@ class VideoSlideDrawer
         $textWidth = $width - 2 * $margin;
         [$red, $green, $blue] = $this->rgb($slide['color'] ?? null);
 
+        $photo = $this->photo($slide['image'] ?? null, $width, $height);
+        if ($photo) {
+            imagecopy($image, $photo, 0, 0, 0, 0, $width, $height);
+        }
+
         for ($y = 0; $y < $height; $y++) {
             $shade = 0.55 - 0.42 * $y / $height;
-            imageline($image, 0, $y, $width, $y, imagecolorallocate($image, (int) ($red * $shade), (int) ($green * $shade), (int) ($blue * $shade + 14)));
+            imageline($image, 0, $y, $width, $y, imagecolorallocatealpha(
+                $image,
+                (int) ($red * $shade),
+                (int) ($green * $shade),
+                (int) ($blue * $shade + 14),
+                // Darker towards the bottom, so the text always reads well over the photo.
+                $photo ? (int) (46 - 22 * $y / $height) : 0,
+            ));
         }
 
         $white = imagecolorallocate($image, 255, 255, 255);
@@ -47,6 +62,12 @@ class VideoSlideDrawer
         $this->text($image, $slide['date'], $this->regular, 25 * $unit, $margin, $y + (int) (6 * $unit), $textWidth, $soft, 1);
 
         $noticeTop = (int) ($height * 0.92);
+        if ($photo && filled($slide['image_credit'] ?? null)) {
+            // Up to two lines, so the licence is never cut off.
+            $lines = count($this->wrap($slide['image_credit'], $this->regular, 20 * $unit, $textWidth, 2));
+            $noticeTop -= (int) ((9 + 37 * $lines) * $unit);
+            $this->text($image, $slide['image_credit'], $this->regular, 20 * $unit, $margin, $noticeTop, $textWidth, $soft, 2);
+        }
         $area = $noticeTop - (int) (40 * $unit) - ($y + (int) (70 * $unit));
         $headlineSize = 52 * $unit;
         $captionSize = (($slide['small'] ?? false) ? 34 : 46) * $unit;
@@ -61,11 +82,43 @@ class VideoSlideDrawer
         }
         $this->text($image, $slide['caption'], $this->regular, $captionSize, $margin, $textTop, $textWidth, $white, 12);
 
-        $this->text($image, $slide['notice'], $this->regular, 24 * $unit, $margin, $noticeTop, $textWidth, $soft, 2);
+        $this->text($image, $slide['notice'], $this->regular, 24 * $unit, $margin, (int) ($height * 0.92), $textWidth, $soft, 2);
         imagefilledrectangle($image, 0, $height - (int) (12 * $unit), (int) ($width * $slide['progress']), $height, $accent);
 
         imagepng($image, $path, 1);
         imagedestroy($image);
+    }
+
+    /**
+     * The photo scaled and cropped to fill the frame, prepared once per video.
+     */
+    private function photo(?string $path, int $width, int $height): ?GdImage
+    {
+        if (! $path) {
+            return null;
+        }
+
+        $key = "{$path}:{$width}x{$height}";
+
+        if (! array_key_exists($key, $this->backgrounds)) {
+            $source = @imagecreatefromstring((string) file_get_contents($path));
+            $this->backgrounds[$key] = null;
+
+            if ($source) {
+                $scale = max($width / imagesx($source), $height / imagesy($source));
+                $cropWidth = (int) round($width / $scale);
+                $cropHeight = (int) round($height / $scale);
+                $photo = imagecreatetruecolor($width, $height);
+                imagecopyresampled(
+                    $photo, $source, 0, 0,
+                    (int) ((imagesx($source) - $cropWidth) / 2), (int) ((imagesy($source) - $cropHeight) / 2),
+                    $width, $height, $cropWidth, $cropHeight,
+                );
+                $this->backgrounds[$key] = $photo;
+            }
+        }
+
+        return $this->backgrounds[$key];
     }
 
     private function text(GdImage $image, string $text, string $font, float $size, int $x, int $y, int $width, int $color, int $maxLines): int

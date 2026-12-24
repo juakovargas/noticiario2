@@ -28,6 +28,7 @@ interface VideoRender {
     id: number;
     status: string;
     format: string;
+    images: Array<{ author: string; license: string; page_url: string }>;
     video_url: string | null;
     download_url: string | null;
     duration_seconds: number | null;
@@ -192,6 +193,19 @@ export default function Show({ script, latestAudioRender, latestVideoRender, aud
 
                     {latestVideoRender?.video_url ? (
                         <video className="max-h-[32rem] max-w-full rounded" controls preload="metadata" src={latestVideoRender.video_url} aria-label={t('Video')} />
+                    ) : null}
+
+                    {latestVideoRender?.images.length ? (
+                        <div className="text-xs text-slate-600">
+                            <p className="font-medium">{t('Image credits')}</p>
+                            <ul className="list-disc pl-4">
+                                {latestVideoRender.images.map((image) => (
+                                    <li key={image.page_url}>
+                                        <a className="text-cyan-700 underline" href={image.page_url} target="_blank" rel="noreferrer">{image.author}</a> ({image.license})
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
                     ) : null}
 
                     <div className="flex flex-wrap items-center gap-2">

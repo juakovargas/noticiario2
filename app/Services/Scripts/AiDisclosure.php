@@ -14,24 +14,24 @@ class AiDisclosure
         'es' => [
             'notice' => 'Guion, voz y vídeo generados con IA',
             'warning' => 'Puede contener errores. Contrasta la información con las fuentes.',
-            'script' => 'Guion', 'voice' => 'Voz', 'sources' => 'Fuentes',
+            'script' => 'Guion', 'voice' => 'Voz', 'sources' => 'Fuentes', 'image' => 'Imagen de archivo adaptada',
         ],
         'en' => [
             'notice' => 'Script, voice and video generated with AI',
             'warning' => 'It may contain mistakes. Check the information with the sources.',
-            'script' => 'Script', 'voice' => 'Voice', 'sources' => 'Sources',
+            'script' => 'Script', 'voice' => 'Voice', 'sources' => 'Sources', 'image' => 'Stock image, adapted',
         ],
         'fr' => [
             'notice' => 'Script, voix et vidéo générés par IA',
             'warning' => 'Peut contenir des erreurs. Vérifiez les informations auprès des sources.',
-            'script' => 'Script', 'voice' => 'Voix', 'sources' => 'Sources',
+            'script' => 'Script', 'voice' => 'Voix', 'sources' => 'Sources', 'image' => "Image d'archive adaptée",
         ],
     ];
 
     private const VOICE_PROVIDERS = ['elevenlabs' => 'ElevenLabs', 'piper' => 'Piper'];
 
     /**
-     * @return array{notice: string, warning: string, credits: array<int, string>, sources_label: string, sources: array<int, string>}
+     * @return array{notice: string, warning: string, credits: array<int, string>, sources_label: string, image_label: string, sources: array<int, string>}
      */
     public function for(Script $script, ?ScriptAudioRender $audio = null): array
     {
@@ -52,6 +52,7 @@ class AiDisclosure
             'warning' => $texts['warning'],
             'credits' => $credits,
             'sources_label' => $texts['sources'],
+            'image_label' => $texts['image'],
             'sources' => $script->sourceReferences()
                 ->whereNull('archived_at')
                 ->whereNotIn('verification_status', ['broken', 'rejected'])

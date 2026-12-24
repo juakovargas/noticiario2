@@ -30,8 +30,8 @@ class ScriptVideoGenerator
         private readonly ScriptTextBlocks $textBlocks,
         private readonly AiDisclosure $disclosure,
         private readonly VideoSlideDrawer $drawer,
-    ) {
-    }
+        private readonly CommonsImageFinder $imageFinder,
+    ) {}
 
     /**
      * Errors are kept in the render, not thrown.
@@ -73,7 +73,7 @@ class ScriptVideoGenerator
 
         File::put("{$directory}/audio.mp3", Storage::disk($audio->audio_disk)->get($audio->audio_path));
         $audioSeconds = $this->audioSeconds("{$directory}/audio.mp3");
-        $slides = $this->slides($render, $audioSeconds);
+        $slides = $this->slides($render, $audioSeconds, $directory);
         [$width, $height] = self::SIZES[$render->format] ?? self::SIZES['vertical'];
 
         $list = "ffconcat version 1.0\n";
@@ -104,7 +104,7 @@ class ScriptVideoGenerator
      *
      * @return array<int, array<string, mixed>>
      */
-    private function slides(ScriptVideoRender $render, float $audioSeconds): array
+    private function slides(ScriptVideoRender $render, float $audioSeconds, string $directory): array
     {
         $script = $render->script;
         $type = $script->bulletinPromptRun?->bulletinType;
@@ -119,10 +119,13 @@ class ScriptVideoGenerator
             'color' => $type?->newsCategory?->color,
         ];
 
+        $blocks = $this->textBlocks->for($script);
+        $images = $this->images($render, $blocks, $directory);
+
         $captions = [];
-        foreach ($this->textBlocks->for($script) as $block) {
+        foreach ($blocks as $index => $block) {
             foreach ($this->captions($block['content']) as $caption) {
-                $captions[] = ['headline' => $block['headline'], 'caption' => $caption, 'weight' => mb_strlen($caption) + self::PAUSE_CHARACTERS];
+                $captions[] = ['headline' => $block['headline'], 'caption' => $caption, 'image' => $images[$index] ?? null, 'weight' => mb_strlen($caption) + self::PAUSE_CHARACTERS];
             }
         }
 
@@ -140,6 +143,8 @@ class ScriptVideoGenerator
                 ...$common,
                 'headline' => $caption['headline'],
                 'caption' => $caption['caption'],
+                'image' => $caption['image']['path'] ?? null,
+                'image_credit' => $caption['image'] ? $disclosure['image_label'].': '.$caption['image']['author'].' / '.$caption['image']['license'].' / Wikimedia Commons' : null,
                 'progress' => $elapsed / $totalWeight,
                 'seconds' => $audioSeconds * $caption['weight'] / $totalWeight,
             ];
@@ -159,6 +164,46 @@ class ScriptVideoGenerator
         ];
 
         return $slides;
+    }
+
+    /**
+     * One photo per story, found with the words the AI proposed. Everything else shows the bulletin's place.
+     *
+     * @param  array<int, array<string, mixed>>  $blocks
+     * @return array<int, array{path: string, author: string, license: string}|null>
+     */
+    private function images(ScriptVideoRender $render, array $blocks, string $directory): array
+    {
+        $script = $render->script;
+        $searches = collect(data_get($script->metadata, 'parsed_response.items', []))->pluck('image_search', 'headline');
+        $location = $script->bulletinPromptRun?->bulletinType?->location;
+        $place = $location && $location->type !== 'global' ? $location->name : null;
+        $found = [];
+        $images = [];
+
+        $photo = function (string $query) use (&$found, $directory): ?array {
+            if (! array_key_exists($query, $found)) {
+                $found[$query] = null;
+
+                if ($image = $this->imageFinder->find($query)) {
+                    $path = sprintf('%s/photo%02d', $directory, count($found));
+                    File::put($path, $image['contents']);
+                    $found[$query] = [...collect($image)->except('contents')->all(), 'path' => $path];
+                }
+            }
+
+            return $found[$query];
+        };
+
+        foreach ($blocks as $index => $block) {
+            $images[$index] = $photo((string) $searches->get($block['headline'] ?? '')) ?? $photo((string) $place);
+        }
+
+        $render->update([
+            'images' => collect($found)->filter()->map(fn (array $image): array => collect($image)->except('path')->all())->values()->all(),
+        ]);
+
+        return $images;
     }
 
     /**

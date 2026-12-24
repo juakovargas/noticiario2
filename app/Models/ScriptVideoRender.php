@@ -23,6 +23,7 @@ class ScriptVideoRender extends Model
         'video_path',
         'video_disk',
         'duration_seconds',
+        'images',
         'error_message',
         'requested_by',
         'generated_at',
@@ -32,6 +33,7 @@ class ScriptVideoRender extends Model
     {
         return [
             'duration_seconds' => 'integer',
+            'images' => 'array',
             'generated_at' => 'datetime',
         ];
     }

@@ -5610,3 +5610,15 @@ Object.assign(translations.fr, {
     'bulletinTypes.form.videoFormatBoth': "Les deux formats",
     'bulletinTypes.form.autoVideoHelp': "Ils sont créés dès que le script est approuvé. Avec ElevenLabs, chaque audio a un coût.",
 });
+
+Object.assign(translations.en, {
+    'Image credits': 'Image credits',
+});
+
+Object.assign(translations.es, {
+    'Image credits': 'Créditos de las imágenes',
+});
+
+Object.assign(translations.fr, {
+    'Image credits': 'Crédits des images',
+});

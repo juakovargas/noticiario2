@@ -28,7 +28,6 @@ return [
         'key' => env('RESEND_KEY'),
     ],
 
-
     'openrouter' => [
         'key' => env('OPENROUTER_API_KEY'),
     ],
@@ -73,6 +72,11 @@ return [
     'ffmpeg' => [
         'binary' => env('FFMPEG_BINARY', 'ffmpeg'),
         'probe_binary' => env('FFPROBE_BINARY', 'ffprobe'),
+    ],
+
+    // Free background photos for the videos, from Wikimedia Commons.
+    'commons_images' => [
+        'enabled' => (bool) env('VIDEO_IMAGES', true),
     ],
 
     'elevenlabs' => [

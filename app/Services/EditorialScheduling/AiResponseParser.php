@@ -191,9 +191,10 @@ class AiResponseParser
                 continue;
             }
 
-            $headline = $this->extractField($block, ['HEADLINE', 'TITULAR', 'TITRE DE LA NOUVELLE'], ['SUMMARY', 'RESUMEN', 'RÉSUMÉ', 'SCRIPT', 'GUION', 'GUIÓN', 'EDITORIAL ANGLE', 'ENFOQUE EDITORIAL', 'ANGLE ÉDITORIAL', 'SOURCE HINTS', 'PISTAS DE FUENTES', 'FUENTES', 'SOURCES']);
-            $summary = $this->extractField($block, ['SUMMARY', 'RESUMEN', 'RÉSUMÉ'], ['SCRIPT', 'GUION', 'GUIÓN', 'EDITORIAL ANGLE', 'ENFOQUE EDITORIAL', 'ANGLE ÉDITORIAL', 'SOURCE HINTS', 'PISTAS DE FUENTES', 'FUENTES', 'SOURCES']);
-            $script = $this->extractField($block, ['SCRIPT', 'GUION', 'GUIÓN'], ['EDITORIAL ANGLE', 'ENFOQUE EDITORIAL', 'ANGLE ÉDITORIAL', 'SOURCE HINTS', 'PISTAS DE FUENTES', 'FUENTES', 'SOURCES']);
+            $headline = $this->extractField($block, ['HEADLINE', 'TITULAR', 'TITRE DE LA NOUVELLE'], ['SUMMARY', 'RESUMEN', 'RÉSUMÉ', 'SCRIPT', 'GUION', 'GUIÓN', 'IMAGE SEARCH', 'EDITORIAL ANGLE', 'ENFOQUE EDITORIAL', 'ANGLE ÉDITORIAL', 'SOURCE HINTS', 'PISTAS DE FUENTES', 'FUENTES', 'SOURCES']);
+            $summary = $this->extractField($block, ['SUMMARY', 'RESUMEN', 'RÉSUMÉ'], ['SCRIPT', 'GUION', 'GUIÓN', 'IMAGE SEARCH', 'EDITORIAL ANGLE', 'ENFOQUE EDITORIAL', 'ANGLE ÉDITORIAL', 'SOURCE HINTS', 'PISTAS DE FUENTES', 'FUENTES', 'SOURCES']);
+            $script = $this->extractField($block, ['SCRIPT', 'GUION', 'GUIÓN'], ['IMAGE SEARCH', 'EDITORIAL ANGLE', 'ENFOQUE EDITORIAL', 'ANGLE ÉDITORIAL', 'SOURCE HINTS', 'PISTAS DE FUENTES', 'FUENTES', 'SOURCES']);
+            $imageSearch = $this->extractField($block, ['IMAGE SEARCH'], ['EDITORIAL ANGLE', 'ENFOQUE EDITORIAL', 'ANGLE ÉDITORIAL', 'SOURCE HINTS', 'PISTAS DE FUENTES', 'FUENTES', 'SOURCES']);
             $editorialAngle = $this->extractField($block, ['EDITORIAL ANGLE', 'ENFOQUE EDITORIAL', 'ANGLE ÉDITORIAL'], ['SOURCE HINTS', 'PISTAS DE FUENTES', 'FUENTES', 'SOURCES']);
             $sourceHintsText = $this->extractField($block, ['SOURCE HINTS', 'PISTAS DE FUENTES', 'FUENTES', 'SOURCES'], []);
             $sourceHints = $this->parseSourceHints($sourceHintsText);
@@ -206,6 +207,7 @@ class AiResponseParser
                 'headline' => $headline,
                 'summary' => $summary,
                 'script' => $script,
+                'image_search' => $imageSearch,
                 'editorial_angle' => $editorialAngle,
                 'source_hints' => $sourceHints,
                 'raw' => $block,

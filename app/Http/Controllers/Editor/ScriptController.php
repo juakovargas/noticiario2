@@ -368,6 +368,7 @@ class ScriptController extends Controller
             'id' => $videoRender->id,
             'status' => $videoRender->status,
             'format' => $videoRender->format,
+            'images' => $videoRender->images ?? [],
             'video_url' => $isReady ? MediaFile::publicDiskUrl($videoRender->video_path) : null,
             'download_url' => $isReady ? route('editor.scripts.video-renders.download', [$script, $videoRender]) : null,
             'duration_seconds' => $videoRender->duration_seconds,

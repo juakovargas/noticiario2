@@ -17,6 +17,7 @@ return new class extends Migration
             $table->string('video_path')->nullable();
             $table->string('video_disk')->default('public');
             $table->unsignedInteger('duration_seconds')->nullable();
+            $table->json('images')->nullable();
             $table->text('error_message')->nullable();
             $table->foreignId('requested_by')->nullable()->constrained('users')->nullOnDelete();
             $table->timestamp('generated_at')->nullable();

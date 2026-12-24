@@ -6,6 +6,8 @@ use App\Jobs\GenerateScriptVideoJob;
 use App\Models\Script;
 use App\Models\ScriptAudioRender;
 use App\Services\Scripts\AiDisclosure;
+use App\Services\Scripts\ScriptTextBlocks;
+use App\Services\Video\CommonsImageFinder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Facades\Queue;
@@ -44,7 +46,7 @@ class ScriptVideoRenderTest extends TestCase
     {
         $script = Script::factory()->create(['intro' => 'Hi.', 'body' => "[First]\nStory one.\n\n[Second]\nStory two."]);
 
-        $this->assertSame("Hi.\n\nStory one.\n\nStory two.", app(\App\Services\Scripts\ScriptTextBlocks::class)->spokenText($script));
+        $this->assertSame("Hi.\n\nStory one.\n\nStory two.", app(ScriptTextBlocks::class)->spokenText($script));
     }
 
     public function test_disclosure_names_the_models_in_the_language_of_the_script(): void
@@ -70,11 +72,17 @@ class ScriptVideoRenderTest extends TestCase
         Process::run(['ffmpeg', '-loglevel', 'error', '-f', 'lavfi', '-i', 'sine=duration=2', $path])->throw();
         $audio = $this->audio($script, 'x', 'tone.mp3');
         $render = $script->videoRenders()->create(['script_audio_render_id' => $audio->id, 'format' => 'vertical']);
+        $script->update(['metadata' => ['parsed_response' => ['items' => [['headline' => 'Titular', 'image_search' => 'city hall']]]]]);
+        ob_start();
+        imagepng(imagecreatetruecolor(40, 30));
+        $photo = ['contents' => ob_get_clean(), 'author' => 'Ana', 'license' => 'CC0', 'page_url' => 'https://commons.wikimedia.org/wiki/File:X'];
+        $this->mock(CommonsImageFinder::class)->shouldReceive('find')->andReturnUsing(fn (string $query) => $query === 'city hall' ? $photo : null);
 
         GenerateScriptVideoJob::dispatchSync($render->id);
 
         $render->refresh();
         $this->assertSame('completed', $render->status, (string) $render->error_message);
+        $this->assertSame(['Ana'], array_column($render->images, 'author'));
         $this->assertEqualsWithDelta(7, $render->duration_seconds, 1);
         $streams = Process::run(['ffprobe', '-v', 'error', '-show_entries', 'stream=codec_name,width,height', '-of', 'csv=p=0', Storage::disk('public')->path($render->video_path)])->output();
         $this->assertStringContainsString('h264,1080,1920', $streams);

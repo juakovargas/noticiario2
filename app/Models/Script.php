@@ -186,6 +186,11 @@ class Script extends Model
         return $this->hasMany(ScriptAudioRender::class);
     }
 
+    public function videoRenders(): HasMany
+    {
+        return $this->hasMany(ScriptVideoRender::class);
+    }
+
     public function bulletinType(): BelongsTo
     {
         return $this->belongsTo(BulletinType::class);

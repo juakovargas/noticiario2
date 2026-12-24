@@ -60,6 +60,21 @@ return [
         'redirect' => env('GOOGLE_REDIRECT_URI'),
     ],
 
+    // Voice used for new audio: elevenlabs (paid) or piper (free, runs on this computer).
+    'tts' => [
+        'provider' => env('TTS_PROVIDER', 'elevenlabs'),
+    ],
+
+    'piper' => [
+        'binary' => env('PIPER_BINARY', 'piper'),
+        'model_path' => env('PIPER_MODEL_PATH'),
+    ],
+
+    'ffmpeg' => [
+        'binary' => env('FFMPEG_BINARY', 'ffmpeg'),
+        'probe_binary' => env('FFPROBE_BINARY', 'ffprobe'),
+    ],
+
     'elevenlabs' => [
         'api_key' => env('ELEVENLABS_API_KEY'),
         'default_voice_id' => env('ELEVENLABS_DEFAULT_VOICE_ID', 'JBFqnCBsd6RMkjVDRZzb'),

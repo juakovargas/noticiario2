@@ -5535,3 +5535,57 @@ Object.assign(translations.fr, {
     'bulletinTypes.form.requiresApproval': "Exiger l'approbation du script",
     'bulletinTypes.form.requiresApprovalOff': "Les nouveaux scripts de ce bulletin seront approuvés automatiquement, sauf en cas de problème de sources.",
 });
+
+Object.assign(translations.en, {
+    "Video": "Video",
+    "Generate video": "Generate video",
+    "Generating video": "Generating video",
+    "Download video": "Download video",
+    "Vertical (TikTok, Reels, Shorts)": "Vertical (TikTok, Reels, Shorts)",
+    "Horizontal (YouTube)": "Horizontal (YouTube)",
+    "No video generated yet": "No video generated yet",
+    "Video status": "Video status",
+    "Video generation failed.": "Video generation failed.",
+    "The video is being generated.": "The video is being generated.",
+    "Approve the script before generating the video.": "Approve the script before generating the video.",
+    "Generate the audio before the video.": "Generate the audio before the video.",
+    "The text changed after the audio was made. Generate the audio again.": "The text changed after the audio was made. Generate the audio again.",
+    "Video file not found.": "Video file not found.",
+    "Piper voice model is not configured.": "Piper voice model is not configured.",
+});
+
+Object.assign(translations.es, {
+    "Video": "Vídeo",
+    "Generate video": "Generar vídeo",
+    "Generating video": "Generando vídeo",
+    "Download video": "Descargar vídeo",
+    "Vertical (TikTok, Reels, Shorts)": "Vertical (TikTok, Reels, Shorts)",
+    "Horizontal (YouTube)": "Horizontal (YouTube)",
+    "No video generated yet": "Aún no hay vídeo generado",
+    "Video status": "Estado del vídeo",
+    "Video generation failed.": "No se pudo generar el vídeo.",
+    "The video is being generated.": "El vídeo se está generando.",
+    "Approve the script before generating the video.": "Aprueba el guion antes de generar el vídeo.",
+    "Generate the audio before the video.": "Genera el audio antes que el vídeo.",
+    "The text changed after the audio was made. Generate the audio again.": "El texto cambió después de crear el audio. Genera el audio otra vez.",
+    "Video file not found.": "No se encuentra el archivo de vídeo.",
+    "Piper voice model is not configured.": "El modelo de voz de Piper no está configurado.",
+});
+
+Object.assign(translations.fr, {
+    "Video": "Vidéo",
+    "Generate video": "Générer la vidéo",
+    "Generating video": "Génération de la vidéo",
+    "Download video": "Télécharger la vidéo",
+    "Vertical (TikTok, Reels, Shorts)": "Vertical (TikTok, Reels, Shorts)",
+    "Horizontal (YouTube)": "Horizontal (YouTube)",
+    "No video generated yet": "Aucune vidéo générée",
+    "Video status": "État de la vidéo",
+    "Video generation failed.": "La vidéo n'a pas pu être générée.",
+    "The video is being generated.": "La vidéo est en cours de génération.",
+    "Approve the script before generating the video.": "Approuvez le script avant de générer la vidéo.",
+    "Generate the audio before the video.": "Générez l'audio avant la vidéo.",
+    "The text changed after the audio was made. Generate the audio again.": "Le texte a changé après la création de l'audio. Générez-le à nouveau.",
+    "Video file not found.": "Fichier vidéo introuvable.",
+    "Piper voice model is not configured.": "Le modèle de voix Piper n'est pas configuré.",
+});

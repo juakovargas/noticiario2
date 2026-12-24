@@ -11,6 +11,7 @@ use App\Models\Language;
 use App\Models\MediaFile;
 use App\Models\Script;
 use App\Models\ScriptAudioRender;
+use App\Models\ScriptVideoRender;
 use App\Services\EditorialReview\ScriptReviewItemGenerator;
 use App\Support\EditorialLanguage;
 use Carbon\Carbon;
@@ -225,7 +226,11 @@ class ScriptController extends Controller
             ->get();
         $latestAudioRender = $audioRenders->first();
 
+        $latestVideoRender = $script->videoRenders()->latest('id')->first();
+
         return Inertia::render('Editor/Scripts/Show', [
+            'latestVideoRender' => $latestVideoRender ? $this->videoRenderPayload($script, $latestVideoRender) : null,
+            'audioProvider' => config('services.tts.provider') === 'piper' ? 'Piper' : 'ElevenLabs',
             'latestAudioRender' => $latestAudioRender ? $this->audioRenderPayload($script, $latestAudioRender) : null,
             'audioRenders' => $audioRenders
                 ->map(fn (ScriptAudioRender $audioRender) => $this->audioRenderPayload($script, $audioRender))
@@ -352,6 +357,21 @@ class ScriptController extends Controller
             'generated_at' => $audioRender->generated_at?->toDateTimeString(),
             'character_count' => $audioRender->character_count,
             'error_message' => $audioRender->error_message,
+        ];
+    }
+
+    private function videoRenderPayload(Script $script, ScriptVideoRender $videoRender): array
+    {
+        $isReady = $videoRender->status === 'completed' && filled($videoRender->video_path);
+
+        return [
+            'id' => $videoRender->id,
+            'status' => $videoRender->status,
+            'format' => $videoRender->format,
+            'video_url' => $isReady ? MediaFile::publicDiskUrl($videoRender->video_path) : null,
+            'download_url' => $isReady ? route('editor.scripts.video-renders.download', [$script, $videoRender]) : null,
+            'duration_seconds' => $videoRender->duration_seconds,
+            'error_message' => $videoRender->error_message,
         ];
     }
 

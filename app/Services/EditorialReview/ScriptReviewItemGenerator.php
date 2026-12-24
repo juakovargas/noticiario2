@@ -5,10 +5,15 @@ namespace App\Services\EditorialReview;
 use App\Models\NewsItem;
 use App\Models\Script;
 use App\Models\ScriptReviewItem;
+use App\Services\Scripts\ScriptTextBlocks;
 use Illuminate\Support\Collection;
 
 class ScriptReviewItemGenerator
 {
+    public function __construct(private readonly ScriptTextBlocks $textBlocks)
+    {
+    }
+
     /**
      * @return Collection<int, ScriptReviewItem>
      */
@@ -52,7 +57,7 @@ class ScriptReviewItemGenerator
         [$linked, $textItems] = $existing->partition(fn (ScriptReviewItem $item): bool => $item->news_item_id !== null);
         $sortOrder = 1;
 
-        foreach ($this->textBlocks($script) as $block) {
+        foreach ($this->textBlocks->for($script) as $block) {
             $matchKey = $textItems->search(fn (ScriptReviewItem $item): bool => $this->normalize($item->content) === $this->normalize($block['content'])
                 && ($block['headline'] === null || $item->title === $block['headline']));
 
@@ -76,47 +81,6 @@ class ScriptReviewItemGenerator
         foreach ($linked as $item) {
             $item->update(['sort_order' => $sortOrder++]);
         }
-    }
-
-    /**
-     * @return array<int, array{type: string, title: string, headline: string|null, content: string}>
-     */
-    private function textBlocks(Script $script): array
-    {
-        $blocks = [];
-
-        if (filled($script->intro)) {
-            $blocks[] = ['type' => 'intro', 'title' => 'Intro', 'headline' => null, 'content' => trim($script->intro)];
-        }
-
-        $chunks = preg_split('/\R\s*\R/u', trim((string) $script->body)) ?: [];
-
-        // Generated scripts mark each story with a "[Headline]" line; blocks without one continue the story above.
-        $bodyBlocks = [];
-        foreach (array_filter(array_map('trim', $chunks)) as $chunk) {
-            if (preg_match('/^\[([^\]\r\n]+)\]\s*\R(.+)$/su', $chunk, $matches)) {
-                $bodyBlocks[] = ['type' => 'news_item', 'title' => trim($matches[1]), 'headline' => trim($matches[1]), 'content' => trim($matches[2])];
-
-                continue;
-            }
-
-            $last = array_key_last($bodyBlocks);
-            if ($last !== null && $bodyBlocks[$last]['headline'] !== null) {
-                $bodyBlocks[$last]['content'] .= "\n\n".$chunk;
-
-                continue;
-            }
-
-            $bodyBlocks[] = ['type' => 'script_block', 'title' => 'Body Block '.(count($bodyBlocks) + 1), 'headline' => null, 'content' => $chunk];
-        }
-
-        $blocks = array_merge($blocks, $bodyBlocks);
-
-        if (filled($script->outro)) {
-            $blocks[] = ['type' => 'outro', 'title' => 'Outro', 'headline' => null, 'content' => trim($script->outro)];
-        }
-
-        return $blocks;
     }
 
     private function normalize(?string $text): string
@@ -167,7 +131,7 @@ class ScriptReviewItemGenerator
                 ]));
             }
         } else {
-            $bodyBlocks = collect($this->textBlocks($script))->whereNotIn('type', ['intro', 'outro']);
+            $bodyBlocks = collect($this->textBlocks->for($script))->whereNotIn('type', ['intro', 'outro']);
 
             if ($bodyBlocks->isEmpty()) {
                 $bodyBlocks = collect([['type' => 'script_block', 'title' => 'Body Block 1', 'content' => null]]);

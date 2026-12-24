@@ -12,6 +12,7 @@ use App\Models\Language;
 use App\Models\Location;
 use App\Models\NewsCategory;
 use App\Models\PromptProfile;
+use App\Models\ScriptVideoRender;
 use App\Models\Script;
 use App\Services\Editor\BulletinTypeActivationService;
 use App\Services\PromptGeneration\BulletinPromptGenerator;
@@ -251,6 +252,8 @@ class BulletinTypeController extends Controller
         $data['default_auto_generate_metadata'] = $request->boolean('default_auto_generate_metadata', true);
         $data['default_auto_extract_sources'] = $request->boolean('default_auto_extract_sources', true);
         $data['requires_approval'] = $request->boolean('requires_approval', true);
+        $data['auto_generate_video'] = $request->boolean('auto_generate_video');
+        $data['video_format'] = $data['video_format'] ?? 'vertical';
         $data['output_mode'] = $data['output_mode'] ?? 'plain_final_script';
         $data['include_future_agenda'] = $request->boolean('include_future_agenda');
         $data['include_historical_context'] = $request->boolean('include_historical_context');
@@ -300,6 +303,8 @@ class BulletinTypeController extends Controller
             'default_auto_generate_metadata' => ['boolean'],
             'default_auto_extract_sources' => ['boolean'],
             'requires_approval' => ['boolean'],
+            'auto_generate_video' => ['boolean'],
+            'video_format' => ['nullable', Rule::in([...ScriptVideoRender::FORMATS, BulletinType::VIDEO_FORMAT_BOTH])],
             'coverage_mode' => ['nullable', Rule::in(['previous_period', 'today_so_far', 'yesterday', 'last_24_hours', 'next_24_hours', 'custom', 'none'])],
             'coverage_starts_offset_minutes' => ['nullable', 'integer', 'min:-10080', 'max:10080'],
             'coverage_ends_offset_minutes' => ['nullable', 'integer', 'min:-10080', 'max:10080'],

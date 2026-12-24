@@ -9,6 +9,12 @@ class ScriptVideoRender extends Model
 {
     public const FORMATS = ['vertical', 'horizontal'];
 
+    protected $attributes = [
+        'status' => 'pending',
+        'format' => 'vertical',
+        'video_disk' => 'public',
+    ];
+
     protected $fillable = [
         'script_id',
         'script_audio_render_id',

@@ -8,6 +8,7 @@ use App\Models\ScriptReviewItem;
 use App\Models\SourceReference;
 use App\Services\EditorialReview\ScriptReviewItemGenerator;
 use App\Services\Messages\InternalMessageService;
+use App\Services\Video\ScriptMediaProducer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -192,7 +193,7 @@ class ScriptReviewController extends Controller
         return back()->with('success', 'Script marked as verified.');
     }
 
-    public function approve(Request $request, Script $script): RedirectResponse
+    public function approve(Request $request, Script $script, ScriptMediaProducer $mediaProducer): RedirectResponse
     {
         if (! $script->reviewIsComplete()) {
             return back()->with('error', $this->incompleteReviewMessage($script));
@@ -209,6 +210,7 @@ class ScriptReviewController extends Controller
         }
 
         $script->update($attributes);
+        $mediaProducer->queueIfWanted($script);
 
         return back()->with('success', 'Script approved.');
     }

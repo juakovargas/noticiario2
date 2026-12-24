@@ -13,6 +13,7 @@ use App\Services\Ai\Exceptions\AiProviderException;
 use App\Services\EditorialReview\SourceReferenceExtractor;
 use App\Services\PromptGeneration\BulletinPromptRunService;
 use App\Services\Scripts\ScriptProductionMetadataGenerator;
+use App\Services\Video\ScriptMediaProducer;
 use Throwable;
 
 class BulletinPromptRunPipeline
@@ -24,6 +25,7 @@ class BulletinPromptRunPipeline
         private readonly AiCostCalculator $costCalculator,
         private readonly ScriptProductionMetadataGenerator $metadataGenerator,
         private readonly SourceReferenceExtractor $sourceExtractor,
+        private readonly ScriptMediaProducer $mediaProducer,
     ) {}
 
     public function run(BulletinPromptRun $run, ?User $user = null, array $options = []): array
@@ -223,7 +225,9 @@ class BulletinPromptRunPipeline
             }
             if ($isNewScript && $run->script && $run->bulletinType?->requires_approval === false) {
                 $summary['steps']['approved_automatically'] = $run->script->fresh()->approveAutomatically();
-                if (! $summary['steps']['approved_automatically']) {
+                if ($summary['steps']['approved_automatically']) {
+                    $this->mediaProducer->queueIfWanted($run->script->fresh());
+                } else {
                     $summary['warnings'][] = 'The script needs a manual review before it can continue.';
                 }
             }

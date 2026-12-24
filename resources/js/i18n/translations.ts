@@ -5589,3 +5589,24 @@ Object.assign(translations.fr, {
     "Video file not found.": "Fichier vidéo introuvable.",
     "Piper voice model is not configured.": "Le modèle de voix Piper n'est pas configuré.",
 });
+
+Object.assign(translations.en, {
+    'bulletinTypes.form.autoVideo': "Create audio and video automatically",
+    'bulletinTypes.form.videoFormat': "Video format",
+    'bulletinTypes.form.videoFormatBoth': "Both formats",
+    'bulletinTypes.form.autoVideoHelp': "They are made as soon as the script is approved. With ElevenLabs, each audio has a cost.",
+});
+
+Object.assign(translations.es, {
+    'bulletinTypes.form.autoVideo': "Crear audio y vídeo automáticamente",
+    'bulletinTypes.form.videoFormat': "Formato del vídeo",
+    'bulletinTypes.form.videoFormatBoth': "Los dos formatos",
+    'bulletinTypes.form.autoVideoHelp': "Se crean en cuanto el guion queda aprobado. Con ElevenLabs, cada audio tiene coste.",
+});
+
+Object.assign(translations.fr, {
+    'bulletinTypes.form.autoVideo': "Créer l'audio et la vidéo automatiquement",
+    'bulletinTypes.form.videoFormat': "Format de la vidéo",
+    'bulletinTypes.form.videoFormatBoth': "Les deux formats",
+    'bulletinTypes.form.autoVideoHelp': "Ils sont créés dès que le script est approuvé. Avec ElevenLabs, chaque audio a un coût.",
+});

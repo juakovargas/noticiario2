@@ -13,6 +13,8 @@ class BulletinType extends Model
 {
     use HasFactory, SoftDeletes;
 
+    public const VIDEO_FORMAT_BOTH = 'both';
+
     protected $fillable = [
         'name',
         'slug',
@@ -36,6 +38,8 @@ class BulletinType extends Model
         'default_auto_generate_metadata',
         'default_auto_extract_sources',
         'requires_approval',
+        'auto_generate_video',
+        'video_format',
         'coverage_mode',
         'coverage_starts_offset_minutes',
         'coverage_ends_offset_minutes',
@@ -64,6 +68,7 @@ class BulletinType extends Model
             'default_auto_generate_metadata' => 'boolean',
             'default_auto_extract_sources' => 'boolean',
             'requires_approval' => 'boolean',
+            'auto_generate_video' => 'boolean',
             'is_active' => 'boolean',
             'metadata' => 'array',
         ];
